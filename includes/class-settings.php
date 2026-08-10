@@ -165,7 +165,7 @@ final class Settings {
 		wp_enqueue_style(
 			'od-ul-admin',
 			plugins_url( 'assets/admin.css', $plugin_file ),
-			array(),
+			array( 'dashicons' ),
 			Plugin::VERSION
 		);
 
@@ -313,7 +313,14 @@ final class Settings {
 						<label for="od-ul-route-path-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( 'アクセススラッグ', 'od-udemy-links' ); ?></label>
 						<input class="regular-text code od-ul-route-path-input" id="od-ul-route-path-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[path]' ); ?>" type="text" value="<?php echo esc_attr( $path ); ?>" placeholder="wpbbp" required>
 						<?php if ( '' !== $stable_url ) : ?>
-							<p class="description"><a href="<?php echo esc_url( $stable_url ); ?>" target="_blank" rel="noopener noreferrer"><code><?php echo esc_html( $stable_url ); ?></code></a></p>
+							<div class="od-ul-stable-url">
+								<a href="<?php echo esc_url( $stable_url ); ?>" target="_blank" rel="noopener noreferrer"><code><?php echo esc_html( $stable_url ); ?></code></a>
+								<button class="button button-small od-ul-copy-url" data-copy-url="<?php echo esc_attr( $stable_url ); ?>" type="button" aria-label="<?php esc_attr_e( '固定URLをコピー', 'od-udemy-links' ); ?>" title="<?php esc_attr_e( '固定URLをコピー', 'od-udemy-links' ); ?>">
+									<span class="dashicons dashicons-admin-page" aria-hidden="true"></span>
+									<span class="screen-reader-text"><?php esc_html_e( '固定URLをコピー', 'od-udemy-links' ); ?></span>
+								</button>
+								<span class="od-ul-copy-status" aria-live="polite"></span>
+							</div>
 						<?php else : ?>
 							<p class="description"><?php esc_html_e( '保存後に固定URLが表示されます。', 'od-udemy-links' ); ?></p>
 						<?php endif; ?>

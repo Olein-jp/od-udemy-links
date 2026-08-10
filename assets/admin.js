@@ -48,6 +48,66 @@
 		}
 	}
 
+	function copyText( value ) {
+		if ( navigator.clipboard && window.isSecureContext ) {
+			return navigator.clipboard.writeText( value );
+		}
+
+		return new Promise( function ( resolve, reject ) {
+			const textarea = document.createElement( 'textarea' );
+			textarea.value = value;
+			textarea.setAttribute( 'readonly', '' );
+			textarea.style.position = 'fixed';
+			textarea.style.opacity = '0';
+			document.body.appendChild( textarea );
+			textarea.select();
+
+			try {
+				if ( document.execCommand( 'copy' ) ) {
+					resolve();
+				} else {
+					reject( new Error( 'Copy command failed.' ) );
+				}
+			} catch ( error ) {
+				reject( error );
+			} finally {
+				textarea.remove();
+			}
+		} );
+	}
+
+	function showCopyResult( button, success ) {
+		const wrapper = button.closest( '.od-ul-stable-url' );
+		const status = wrapper ? wrapper.querySelector( '.od-ul-copy-status' ) : null;
+		const icon = button.querySelector( '.dashicons' );
+
+		if ( status ) {
+			status.textContent = success ? 'コピーしました' : 'コピーできませんでした';
+		}
+
+		if ( success && icon ) {
+			icon.classList.remove( 'dashicons-admin-page' );
+			icon.classList.add( 'dashicons-yes' );
+		}
+
+		button.setAttribute( 'aria-label', success ? 'コピーしました' : '固定URLをコピー' );
+		button.setAttribute( 'title', success ? 'コピーしました' : '固定URLをコピー' );
+
+		window.setTimeout( function () {
+			if ( status ) {
+				status.textContent = '';
+			}
+
+			if ( icon ) {
+				icon.classList.remove( 'dashicons-yes' );
+				icon.classList.add( 'dashicons-admin-page' );
+			}
+
+			button.setAttribute( 'aria-label', '固定URLをコピー' );
+			button.setAttribute( 'title', '固定URLをコピー' );
+		}, 2000 );
+	}
+
 	addRouteButton.addEventListener( 'click', function () {
 		const routeIndex = nextIndex( 'route' );
 		const html = replacePlaceholder( routeTemplate.innerHTML, '__ROUTE__', routeIndex );
@@ -68,6 +128,23 @@
 		const target = event.target;
 
 		if ( ! ( target instanceof Element ) ) {
+			return;
+		}
+
+		const copyButton = target.closest( '.od-ul-copy-url' );
+		if ( copyButton ) {
+			const url = copyButton.getAttribute( 'data-copy-url' );
+
+			if ( url ) {
+				copyText( url ).then(
+					function () {
+						showCopyResult( copyButton, true );
+					},
+					function () {
+						showCopyResult( copyButton, false );
+					}
+				);
+			}
 			return;
 		}
 

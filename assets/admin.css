@@ -87,6 +87,38 @@
 	width: 100%;
 }
 
+.od-ul-stable-url {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 6px;
+}
+
+.od-ul-stable-url a {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.od-ul-copy-url {
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	min-width: 30px;
+	padding: 0 4px !important;
+}
+
+.od-ul-copy-url .dashicons {
+	width: 18px;
+	height: 18px;
+	font-size: 18px;
+}
+
+.od-ul-copy-status {
+	color: #008a20;
+	font-size: 12px;
+	white-space: nowrap;
+}
+
 .od-ul-coupons {
 	margin-top: 24px;
 	padding-top: 20px;
