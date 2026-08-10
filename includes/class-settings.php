@@ -66,6 +66,7 @@ final class Settings {
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'add_settings_page' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
+		add_action( 'add_option_' . self::OPTION_BASE_PATH, array( __CLASS__, 'schedule_rewrite_refresh_after_add' ), 10, 0 );
 		add_action( 'update_option_' . self::OPTION_BASE_PATH, array( __CLASS__, 'schedule_rewrite_refresh' ), 10, 2 );
 	}
 
@@ -156,7 +157,7 @@ final class Settings {
 			'od-ul-admin',
 			plugins_url( 'assets/admin.js', dirname( __DIR__ ) . '/od-udemy-links.php' ),
 			array(),
-			'0.1.1',
+			'0.1.2',
 			true
 		);
 	}
@@ -457,6 +458,18 @@ final class Settings {
 		if ( $old_value !== $new_value ) {
 			update_option( self::OPTION_FLUSH_REWRITE_RULES, 1, false );
 		}
+	}
+
+	/**
+	 * Schedules a rewrite refresh when the base path option is first created.
+	 *
+	 * WordPress fires the update-specific hook only after an option already
+	 * exists, so the first settings save needs a separate handler.
+	 *
+	 * @return void
+	 */
+	public static function schedule_rewrite_refresh_after_add() {
+		update_option( self::OPTION_FLUSH_REWRITE_RULES, 1, false );
 	}
 
 	/**
