@@ -4,7 +4,7 @@ Tags: udemy, coupons, redirects, course links
 Requires at least: 5.9
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.1.2
+Stable tag: 0.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -58,6 +58,9 @@ When no destination is currently active, the fallback URL from the matching path
 This plugin does not call Udemy APIs and does not send administrator data to an external service. Visitors are redirected to the URLs configured by an administrator. Those destination sites may apply their own privacy policies.
 
 == Changelog ==
+
+= 0.1.3 =
+* Automatically refreshed rewrite rules after plugin updates so existing affected sites recover without resaving permalinks.
 
 = 0.1.2 =
 * Fixed rewrite rules not being refreshed when the shared base path is saved for the first time.

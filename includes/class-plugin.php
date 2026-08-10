@@ -15,6 +15,13 @@ defined( 'ABSPATH' ) || exit;
 final class Plugin {
 
 	/**
+	 * Current plugin version.
+	 *
+	 * @var string
+	 */
+	const VERSION = '0.1.3';
+
+	/**
 	 * Registers runtime hooks.
 	 *
 	 * @return void

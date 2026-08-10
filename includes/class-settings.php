@@ -36,6 +36,13 @@ final class Settings {
 	const OPTION_FLUSH_REWRITE_RULES = 'od_ul_flush_rewrite_rules';
 
 	/**
+	 * Last plugin version that refreshed rewrite rules.
+	 *
+	 * @var string
+	 */
+	const OPTION_REWRITE_VERSION = 'od_ul_rewrite_version';
+
+	/**
 	 * Default path used by existing installations.
 	 *
 	 * @var string
@@ -157,7 +164,7 @@ final class Settings {
 			'od-ul-admin',
 			plugins_url( 'assets/admin.js', dirname( __DIR__ ) . '/od-udemy-links.php' ),
 			array(),
-			'0.1.2',
+			Plugin::VERSION,
 			true
 		);
 	}
@@ -478,11 +485,15 @@ final class Settings {
 	 * @return void
 	 */
 	public static function maybe_refresh_rewrite_rules() {
-		if ( ! get_option( self::OPTION_FLUSH_REWRITE_RULES, false ) ) {
+		$rewrite_refresh_requested = (bool) get_option( self::OPTION_FLUSH_REWRITE_RULES, false );
+		$version_refresh_required  = Plugin::VERSION !== get_option( self::OPTION_REWRITE_VERSION, '' );
+
+		if ( ! $rewrite_refresh_requested && ! $version_refresh_required ) {
 			return;
 		}
 
 		flush_rewrite_rules( false );
+		update_option( self::OPTION_REWRITE_VERSION, Plugin::VERSION, false );
 		delete_option( self::OPTION_FLUSH_REWRITE_RULES );
 	}
 
