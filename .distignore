@@ -1,0 +1,13 @@
+/.github/
+/.editorconfig
+/.gitignore
+/.wp-env.json
+/.distignore
+/bin/
+/build/
+/composer.json
+/composer.lock
+/node_modules/
+/package.json
+/package-lock.json
+/phpcs.xml.dist

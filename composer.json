@@ -11,7 +11,8 @@
   ],
   "scripts": {
     "lint": "phpcs",
-    "format": "phpcbf"
+    "format": "phpcbf",
+    "package": "bash bin/build-release.sh"
   },
   "config": {
     "allow-plugins": {
