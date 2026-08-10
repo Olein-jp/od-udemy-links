@@ -10,7 +10,7 @@ namespace OleinDesign\UdemyLinks;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Copies version 0.1.0 custom post type data into redirect rule options.
+ * Migrates legacy CPT and flat redirect rule data into slug routes.
  */
 final class Migration {
 
@@ -26,7 +26,7 @@ final class Migration {
 	 *
 	 * @var string
 	 */
-	const DATA_VERSION = '0.1.1';
+	const DATA_VERSION = '0.2.0';
 
 	/**
 	 * Registers the migration before redirect handling.
@@ -38,16 +38,53 @@ final class Migration {
 	}
 
 	/**
-	 * Performs an idempotent migration from the legacy CPT model.
+	 * Performs idempotent migrations into the current nested route model.
 	 *
 	 * @return void
 	 */
 	public static function run() {
-		if ( self::DATA_VERSION === get_option( self::OPTION_DATA_VERSION, '' ) ) {
+		$stored_version = (string) get_option( self::OPTION_DATA_VERSION, '' );
+
+		if ( self::DATA_VERSION === $stored_version ) {
 			return;
 		}
 
-		$rules        = Settings::get_rules();
+		$stored_rules = get_option( Settings::OPTION_RULES, array() );
+		$stored_rules = is_array( $stored_rules ) ? array_values( $stored_rules ) : array();
+
+		if ( version_compare( $stored_version, '0.1.1', '<' ) ) {
+			$stored_rules = self::append_legacy_cpt_rules( $stored_rules );
+		}
+
+		$routes = self::uses_nested_routes( $stored_rules ) ? $stored_rules : self::group_flat_rules( $stored_rules );
+
+		update_option( Settings::OPTION_RULES, $routes, false );
+		update_option( self::OPTION_DATA_VERSION, self::DATA_VERSION, false );
+	}
+
+	/**
+	 * Detects whether stored data already uses nested coupons.
+	 *
+	 * @param array<int,mixed> $rules Stored rules.
+	 * @return bool
+	 */
+	private static function uses_nested_routes( $rules ) {
+		foreach ( $rules as $rule ) {
+			if ( is_array( $rule ) && isset( $rule['coupons'] ) && is_array( $rule['coupons'] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Adds version 0.1.0 CPT data to an existing flat rule list.
+	 *
+	 * @param array<int,mixed> $rules Existing rules.
+	 * @return array<int,mixed>
+	 */
+	private static function append_legacy_cpt_rules( $rules ) {
 		$existing_ids = wp_list_pluck( $rules, 'id' );
 		$courses      = get_posts(
 			array(
@@ -59,9 +96,7 @@ final class Migration {
 		);
 
 		foreach ( $courses as $course ) {
-			$course_rules = self::get_course_rules( $course );
-
-			foreach ( $course_rules as $rule ) {
+			foreach ( self::get_course_rules( $course ) as $rule ) {
 				if ( in_array( $rule['id'], $existing_ids, true ) ) {
 					continue;
 				}
@@ -71,12 +106,102 @@ final class Migration {
 			}
 		}
 
-		update_option( Settings::OPTION_RULES, $rules, false );
-		update_option( self::OPTION_DATA_VERSION, self::DATA_VERSION, false );
+		return $rules;
 	}
 
 	/**
-	 * Converts one legacy course and its coupons into rules.
+	 * Groups the version 0.1.1 flat rule model by relative path.
+	 *
+	 * @param array<int,mixed> $rules Flat redirect rules.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function group_flat_rules( $rules ) {
+		$groups                = array();
+		$fallback_from_enabled = array();
+
+		foreach ( $rules as $rule ) {
+			if ( ! is_array( $rule ) ) {
+				continue;
+			}
+
+			$path = Settings::normalize_path( isset( $rule['path'] ) ? $rule['path'] : '' );
+
+			if ( '' === $path ) {
+				continue;
+			}
+
+			if ( ! isset( $groups[ $path ] ) ) {
+				$groups[ $path ]                = array(
+					'id'           => 'route-' . substr( md5( $path ), 0, 16 ),
+					'name'         => isset( $rule['name'] ) && '' !== (string) $rule['name'] ? (string) $rule['name'] : $path,
+					'path'         => $path,
+					'fallback_url' => '',
+					'enabled'      => 0,
+					'coupons'      => array(),
+				);
+				$fallback_from_enabled[ $path ] = false;
+			}
+
+			if ( ! empty( $rule['fallback_url'] ) && ( empty( $groups[ $path ]['fallback_url'] ) || ( ! empty( $rule['enabled'] ) && ! $fallback_from_enabled[ $path ] ) ) ) {
+				$groups[ $path ]['fallback_url'] = (string) $rule['fallback_url'];
+				$fallback_from_enabled[ $path ]  = ! empty( $rule['enabled'] );
+			}
+
+			if ( ! empty( $rule['enabled'] ) ) {
+				$groups[ $path ]['enabled'] = 1;
+			}
+
+			if ( empty( $rule['destination_url'] ) ) {
+				continue;
+			}
+
+			$groups[ $path ]['coupons'][] = array(
+				'id'              => isset( $rule['id'] ) ? (string) $rule['id'] : wp_generate_uuid4(),
+				'name'            => isset( $rule['name'] ) ? (string) $rule['name'] : '',
+				'destination_url' => (string) $rule['destination_url'],
+				'priority'        => 10,
+				'start_at'        => isset( $rule['start_at'] ) ? (string) $rule['start_at'] : '',
+				'end_at'          => isset( $rule['end_at'] ) ? (string) $rule['end_at'] : '',
+				'enabled'         => ! empty( $rule['enabled'] ) ? 1 : 0,
+			);
+		}
+
+		foreach ( $groups as &$group ) {
+			usort( $group['coupons'], array( __CLASS__, 'compare_legacy_coupons' ) );
+
+			foreach ( $group['coupons'] as $index => &$coupon ) {
+				$coupon['priority'] = ( $index + 1 ) * 10;
+			}
+			unset( $coupon );
+		}
+		unset( $group );
+
+		return array_values( $groups );
+	}
+
+	/**
+	 * Preserves the old latest-start-time selection as migrated priorities.
+	 *
+	 * @param array<string,mixed> $coupon_a First coupon.
+	 * @param array<string,mixed> $coupon_b Second coupon.
+	 * @return int
+	 */
+	private static function compare_legacy_coupons( $coupon_a, $coupon_b ) {
+		$start_a = isset( $coupon_a['start_at'] ) ? (string) $coupon_a['start_at'] : '';
+		$start_b = isset( $coupon_b['start_at'] ) ? (string) $coupon_b['start_at'] : '';
+
+		if ( $start_a !== $start_b ) {
+			return strcmp( $start_b, $start_a );
+		}
+
+		$id_a = isset( $coupon_a['id'] ) ? (string) $coupon_a['id'] : '';
+		$id_b = isset( $coupon_b['id'] ) ? (string) $coupon_b['id'] : '';
+
+		return strcmp( $id_b, $id_a );
+	}
+
+	/**
+	 * Converts one legacy course and its coupons into flat rules.
 	 *
 	 * @param \WP_Post $course Legacy course post.
 	 * @return array<int,array<string,mixed>>
@@ -90,7 +215,7 @@ final class Migration {
 				'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
 				'posts_per_page' => -1,
 				'no_found_rows'  => true,
-				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Runs once to migrate the legacy CPT relationship.
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Runs once for the legacy CPT relationship.
 				'meta_query'     => array(
 					array(
 						'key'     => '_od_ul_course_id',

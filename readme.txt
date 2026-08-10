@@ -4,7 +4,7 @@ Tags: udemy, coupons, redirects, course links
 Requires at least: 5.9
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.1.3
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,23 +14,20 @@ Manage stable Udemy coupon links and redirect visitors to the URL active for eac
 
 OD Udemy Links separates links published in posts, patterns, email, and social media from changing Udemy coupon URLs.
 
-Redirect rules are managed from **Settings → Udemy Links**. Each rule has:
+Redirect routes are managed from **Settings → Udemy Links**. Each route has:
 
 * A management name
-* A relative path
-* A coupon destination URL
+* An access slug
 * An optional fallback URL
-* An optional start and end time
 * An enabled state
 
-The shared base path defaults to `go/udemy` and can be changed to a path such as `coupon/udemy`.
+Each route can contain multiple coupons. A coupon has a destination URL, a numeric priority, an optional start and end time, and an enabled state. Lower priority numbers are selected first from coupons active at the current time.
 
-For example, two coupons can be available for the same course at the same time through independent stable URLs:
+The shared base path defaults to `go/udemy` and can be changed to a path such as `coupon/udemy`. Combined with a route slug, this creates one stable URL:
 
-* `/coupon/udemy/wpb/custom/`
-* `/coupon/udemy/wpb/limited/`
+`/coupon/udemy/wpbbp/`
 
-Rules sharing the same relative path act as a scheduled link lane. The rule with the latest active start time is selected. If no rule in that lane is active, its configured fallback URL is used.
+That URL redirects to the highest-priority active coupon. If no coupon is active, the route's fallback URL is used.
 
 Settings are stored in one WordPress option. The plugin does not register public or private custom post types. No real coupon data, credentials, or API secrets are stored in this repository.
 
@@ -40,16 +37,16 @@ Settings are stored in one WordPress option. The plugin does not register public
 2. Activate OD Udemy Links.
 3. Open **Settings → Udemy Links** in WordPress admin.
 4. Configure the shared base path.
-5. Add one or more redirect rules.
+5. Add an access slug and one or more coupons below it.
 6. Replace direct Udemy links in posts, patterns, email, and social profiles with the stable URLs shown in the settings screen.
 
-== Rule selection ==
+== Coupon selection ==
 
 Dates are evaluated using the WordPress site timezone. Start and end times are inclusive.
 
-Different relative paths work independently and can be active in parallel. Rules with the same relative path can be used to schedule future replacements without changing the public URL.
+Different access slugs work independently. Coupons configured below the same slug share one public URL.
 
-If periods for the same path overlap, the rule with the latest start time is selected. Empty start or end values mean that side of the period is unrestricted.
+From enabled coupons within their configured period, the lowest numeric priority is selected. If priorities are equal, the coupon with the latest start time is selected. Empty start or end values mean that side of the period is unrestricted.
 
 When no destination is currently active, the fallback URL from the matching path is used. An unknown path returns a WordPress 404 response.
 
@@ -58,6 +55,12 @@ When no destination is currently active, the fallback URL from the matching path
 This plugin does not call Udemy APIs and does not send administrator data to an external service. Visitors are redirected to the URLs configured by an administrator. Those destination sites may apply their own privacy policies.
 
 == Changelog ==
+
+= 0.2.0 =
+* Redesigned settings around access slugs with nested coupon lists.
+* Added numeric coupon priority; lower numbers are selected first.
+* Preserved coupon start and end scheduling and per-slug fallback URLs.
+* Added automatic migration from flat version 0.1.x redirect rules.
 
 = 0.1.3 =
 * Automatically refreshed rewrite rules after plugin updates so existing affected sites recover without resaving permalinks.

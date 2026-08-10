@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin settings and redirect rule storage.
+ * Plugin settings and redirect route storage.
  *
  * @package OdUdemyLinks
  */
@@ -10,7 +10,7 @@ namespace OleinDesign\UdemyLinks;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Manages the shared base path and redirect rules through the Settings API.
+ * Manages the shared base path and slug-based coupon routes.
  */
 final class Settings {
 
@@ -22,7 +22,7 @@ final class Settings {
 	const OPTION_BASE_PATH = 'od_ul_base_path';
 
 	/**
-	 * Redirect rules option name.
+	 * Redirect routes option name.
 	 *
 	 * @var string
 	 */
@@ -78,7 +78,7 @@ final class Settings {
 	}
 
 	/**
-	 * Registers the base path and redirect rules settings.
+	 * Registers settings fields.
 	 *
 	 * @return void
 	 */
@@ -119,23 +119,23 @@ final class Settings {
 		);
 
 		add_settings_section(
-			'od_ul_redirect_rules',
-			__( 'リダイレクトルール', 'od-udemy-links' ),
-			array( __CLASS__, 'render_rules_section' ),
+			'od_ul_redirect_routes',
+			__( 'アクセススラッグ', 'od-udemy-links' ),
+			array( __CLASS__, 'render_routes_section' ),
 			self::PAGE_SLUG
 		);
 
 		add_settings_field(
 			self::OPTION_RULES,
-			__( 'ルール一覧', 'od-udemy-links' ),
-			array( __CLASS__, 'render_rules_field' ),
+			__( 'スラッグ設定', 'od-udemy-links' ),
+			array( __CLASS__, 'render_routes_field' ),
 			self::PAGE_SLUG,
-			'od_ul_redirect_rules'
+			'od_ul_redirect_routes'
 		);
 	}
 
 	/**
-	 * Adds the plugin page under the standard Settings menu.
+	 * Adds the plugin page under Settings.
 	 *
 	 * @return void
 	 */
@@ -150,7 +150,7 @@ final class Settings {
 	}
 
 	/**
-	 * Loads the row editor script only on this plugin's settings page.
+	 * Loads assets only on this plugin's settings page.
 	 *
 	 * @param string $hook_suffix Current admin page hook.
 	 * @return void
@@ -160,9 +160,18 @@ final class Settings {
 			return;
 		}
 
+		$plugin_file = dirname( __DIR__ ) . '/od-udemy-links.php';
+
+		wp_enqueue_style(
+			'od-ul-admin',
+			plugins_url( 'assets/admin.css', $plugin_file ),
+			array(),
+			Plugin::VERSION
+		);
+
 		wp_enqueue_script(
 			'od-ul-admin',
-			plugins_url( 'assets/admin.js', dirname( __DIR__ ) . '/od-udemy-links.php' ),
+			plugins_url( 'assets/admin.js', $plugin_file ),
 			array(),
 			Plugin::VERSION,
 			true
@@ -179,13 +188,14 @@ final class Settings {
 			return;
 		}
 		?>
-		<div class="wrap">
+		<div class="wrap od-ul-settings">
 			<h1><?php esc_html_e( 'Udemyリンク設定', 'od-udemy-links' ); ?></h1>
+			<p class="description"><?php esc_html_e( 'アクセスされる固定URLをスラッグごとに作成し、その配下で使用するクーポンを管理します。', 'od-udemy-links' ); ?></p>
 			<form action="options.php" method="post">
 				<?php
 				settings_fields( self::SETTINGS_GROUP );
 				do_settings_sections( self::PAGE_SLUG );
-				submit_button();
+				submit_button( __( '設定を保存', 'od-udemy-links' ) );
 				?>
 			</form>
 		</div>
@@ -198,16 +208,16 @@ final class Settings {
 	 * @return void
 	 */
 	public static function render_link_section() {
-		echo '<p>' . esc_html__( 'すべてのリダイレクトURLに共通するパスです。変更後は、外部サービスや既存コンテンツで使用しているURLも更新してください。', 'od-udemy-links' ) . '</p>';
+		echo '<p>' . esc_html__( 'すべての固定URLに共通するパスです。変更すると公開済みの固定URLも変わります。', 'od-udemy-links' ) . '</p>';
 	}
 
 	/**
-	 * Describes redirect rule behavior.
+	 * Describes slug and coupon selection behavior.
 	 *
 	 * @return void
 	 */
-	public static function render_rules_section() {
-		echo '<p>' . esc_html__( '異なる相対パスは並行して公開できます。同じ相対パスに期間の異なるルールを登録すると、現在有効なルールへ自動的に切り替わります。', 'od-udemy-links' ) . '</p>';
+	public static function render_routes_section() {
+		echo '<p>' . esc_html__( 'スラッグごとに複数のクーポンを登録できます。有効期間内のクーポンから、優先順の数値が最も小さいものを使用します。', 'od-udemy-links' ) . '</p>';
 	}
 
 	/**
@@ -218,8 +228,8 @@ final class Settings {
 	public static function render_base_path_field() {
 		$base_path = self::get_base_path();
 		?>
-		<div>
-			<code><?php echo esc_html( home_url( '/' ) ); ?></code>
+		<div class="od-ul-path-builder">
+			<code><?php echo esc_html( trailingslashit( home_url() ) ); ?></code>
 			<input
 				class="regular-text code"
 				id="<?php echo esc_attr( self::OPTION_BASE_PATH ); ?>"
@@ -229,84 +239,167 @@ final class Settings {
 				placeholder="go/udemy"
 				required
 			>
-			<code>/{相対パス}/</code>
+			<code>/{スラッグ}/</code>
 		</div>
 		<p class="description"><?php esc_html_e( '例: coupon/udemy。先頭と末尾のスラッシュは省略できます。', 'od-udemy-links' ); ?></p>
 		<?php
 	}
 
 	/**
-	 * Renders all saved rules and the client-side row template.
+	 * Renders all routes and client-side templates.
 	 *
 	 * @return void
 	 */
-	public static function render_rules_field() {
-		$rules = self::get_rules();
+	public static function render_routes_field() {
+		$routes = self::get_routes();
 		?>
-		<input name="<?php echo esc_attr( self::OPTION_RULES . '[__empty]' ); ?>" type="hidden" value="">
-		<div id="od-ul-rules">
-			<?php foreach ( $rules as $index => $rule ) : ?>
-				<?php self::render_rule( $rule, (string) $index ); ?>
-			<?php endforeach; ?>
+		<div class="od-ul-routes-field">
+			<input name="<?php echo esc_attr( self::OPTION_RULES . '[__empty]' ); ?>" type="hidden" value="">
+			<div class="notice notice-info inline od-ul-empty-state<?php echo empty( $routes ) ? '' : ' is-hidden'; ?>" id="od-ul-empty-state">
+				<p><?php esc_html_e( 'まだスラッグがありません。「スラッグを追加」から固定URLを作成してください。', 'od-udemy-links' ); ?></p>
+			</div>
+			<div id="od-ul-routes">
+				<?php foreach ( $routes as $route_index => $route ) : ?>
+					<?php self::render_route( $route, (string) $route_index ); ?>
+				<?php endforeach; ?>
+			</div>
+			<p><button class="button button-secondary" id="od-ul-add-route" type="button"><?php esc_html_e( 'スラッグを追加', 'od-udemy-links' ); ?></button></p>
 		</div>
-		<p><button class="button" id="od-ul-add-rule" type="button"><?php esc_html_e( 'ルールを追加', 'od-udemy-links' ); ?></button></p>
-		<template id="od-ul-rule-template">
-			<?php self::render_rule( self::get_empty_rule(), '__INDEX__' ); ?>
+		<template id="od-ul-route-template">
+			<?php self::render_route( self::get_empty_route(), '__ROUTE__' ); ?>
+		</template>
+		<template id="od-ul-coupon-template">
+			<?php self::render_coupon( self::get_empty_coupon(), '__ROUTE__', '__COUPON__' ); ?>
 		</template>
 		<?php
 	}
 
 	/**
-	 * Renders one redirect rule editor.
+	 * Renders one slug route and its coupons.
 	 *
-	 * @param array<string,mixed> $rule  Rule values.
-	 * @param string              $index Input index.
+	 * @param array<string,mixed> $route       Route values.
+	 * @param string              $route_index Input index.
 	 * @return void
 	 */
-	private static function render_rule( $rule, $index ) {
-		$prefix     = self::OPTION_RULES . '[' . $index . ']';
-		$path       = isset( $rule['path'] ) ? (string) $rule['path'] : '';
-		$stable_url = '' !== $path ? self::get_redirect_url( $path ) : '';
+	private static function render_route( $route, $route_index ) {
+		$route        = wp_parse_args( $route, self::get_empty_route() );
+		$prefix       = self::OPTION_RULES . '[' . $route_index . ']';
+		$path         = (string) $route['path'];
+		$name         = (string) $route['name'];
+		$coupons      = is_array( $route['coupons'] ) ? array_values( $route['coupons'] ) : array();
+		$stable_url   = '' !== $path ? self::get_redirect_url( $path ) : '';
+		$summary_name = '' !== $name ? $name : __( '名称未設定のスラッグ', 'od-udemy-links' );
+		$field_key    = sanitize_html_class( $route_index );
 		?>
-		<fieldset class="od-ul-rule" style="background:#fff;border:1px solid #c3c4c7;margin:0 0 16px;padding:16px;">
-			<input name="<?php echo esc_attr( $prefix . '[id]' ); ?>" type="hidden" value="<?php echo esc_attr( (string) $rule['id'] ); ?>">
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><label><?php esc_html_e( '管理名', 'od-udemy-links' ); ?></label></th>
-					<td><input class="regular-text" name="<?php echo esc_attr( $prefix . '[name]' ); ?>" type="text" value="<?php echo esc_attr( (string) $rule['name'] ); ?>" placeholder="WordPress基礎・期間限定"></td>
-				</tr>
-				<tr>
-					<th scope="row"><label><?php esc_html_e( '相対パス', 'od-udemy-links' ); ?></label></th>
-					<td>
-						<input class="regular-text code" name="<?php echo esc_attr( $prefix . '[path]' ); ?>" type="text" value="<?php echo esc_attr( $path ); ?>" placeholder="wpb/limited" required>
+		<details class="od-ul-route" data-route-index="<?php echo esc_attr( $route_index ); ?>" open>
+			<summary class="od-ul-route__summary">
+				<span class="od-ul-route__title"><?php echo esc_html( $summary_name ); ?></span>
+				<code class="od-ul-route__path"><?php echo esc_html( '' !== $path ? $path : __( 'スラッグ未設定', 'od-udemy-links' ) ); ?></code>
+				<span class="od-ul-route__count">
+					<?php
+					/* translators: %d: Number of coupons. */
+					echo esc_html( sprintf( __( 'クーポン %d件', 'od-udemy-links' ), count( $coupons ) ) );
+					?>
+				</span>
+			</summary>
+			<div class="od-ul-route__body">
+				<input name="<?php echo esc_attr( $prefix . '[id]' ); ?>" type="hidden" value="<?php echo esc_attr( (string) $route['id'] ); ?>">
+				<div class="od-ul-route__settings">
+					<div class="od-ul-field">
+						<label for="od-ul-route-name-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( '管理名', 'od-udemy-links' ); ?></label>
+						<input class="regular-text od-ul-route-name" id="od-ul-route-name-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[name]' ); ?>" type="text" value="<?php echo esc_attr( $name ); ?>" placeholder="WordPress超入門講座">
+					</div>
+					<div class="od-ul-field">
+						<label for="od-ul-route-path-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( 'アクセススラッグ', 'od-udemy-links' ); ?></label>
+						<input class="regular-text code od-ul-route-path-input" id="od-ul-route-path-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[path]' ); ?>" type="text" value="<?php echo esc_attr( $path ); ?>" placeholder="wpbbp" required>
 						<?php if ( '' !== $stable_url ) : ?>
 							<p class="description"><a href="<?php echo esc_url( $stable_url ); ?>" target="_blank" rel="noopener noreferrer"><code><?php echo esc_html( $stable_url ); ?></code></a></p>
+						<?php else : ?>
+							<p class="description"><?php esc_html_e( '保存後に固定URLが表示されます。', 'od-udemy-links' ); ?></p>
 						<?php endif; ?>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label><?php esc_html_e( 'クーポンURL', 'od-udemy-links' ); ?></label></th>
-					<td><input class="large-text code" name="<?php echo esc_attr( $prefix . '[destination_url]' ); ?>" type="url" value="<?php echo esc_attr( (string) $rule['destination_url'] ); ?>" placeholder="https://www.udemy.com/course/example/?couponCode=..."></td>
-				</tr>
-				<tr>
-					<th scope="row"><label><?php esc_html_e( 'フォールバックURL', 'od-udemy-links' ); ?></label></th>
-					<td><input class="large-text code" name="<?php echo esc_attr( $prefix . '[fallback_url]' ); ?>" type="url" value="<?php echo esc_attr( (string) $rule['fallback_url'] ); ?>" placeholder="https://www.udemy.com/course/example/?referralCode=..."></td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( '有効期間', 'od-udemy-links' ); ?></th>
-					<td>
-						<label><?php esc_html_e( '開始', 'od-udemy-links' ); ?> <input name="<?php echo esc_attr( $prefix . '[start_at]' ); ?>" type="datetime-local" value="<?php echo esc_attr( self::to_datetime_local( (string) $rule['start_at'] ) ); ?>"></label>
-						<label style="margin-left:12px;"><?php esc_html_e( '終了', 'od-udemy-links' ); ?> <input name="<?php echo esc_attr( $prefix . '[end_at]' ); ?>" type="datetime-local" value="<?php echo esc_attr( self::to_datetime_local( (string) $rule['end_at'] ) ); ?>"></label>
-						<p class="description"><?php esc_html_e( '空欄側は期間を制限しません。WordPressのサイトタイムゾーンで判定します。', 'od-udemy-links' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( '状態', 'od-udemy-links' ); ?></th>
-					<td><label><input name="<?php echo esc_attr( $prefix . '[enabled]' ); ?>" type="checkbox" value="1" <?php checked( ! empty( $rule['enabled'] ) ); ?>> <?php esc_html_e( 'このルールを有効にする', 'od-udemy-links' ); ?></label></td>
-				</tr>
-			</table>
-			<p><button class="button-link-delete od-ul-remove-rule" type="button"><?php esc_html_e( 'このルールを削除', 'od-udemy-links' ); ?></button></p>
-		</fieldset>
+					</div>
+					<div class="od-ul-field od-ul-field--wide">
+						<label for="od-ul-route-fallback-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( 'フォールバックURL', 'od-udemy-links' ); ?></label>
+						<input class="large-text code" id="od-ul-route-fallback-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[fallback_url]' ); ?>" type="url" value="<?php echo esc_attr( (string) $route['fallback_url'] ); ?>" placeholder="https://www.udemy.com/course/example/?referralCode=...">
+						<p class="description"><?php esc_html_e( '有効なクーポンがないときの転送先です。', 'od-udemy-links' ); ?></p>
+					</div>
+					<div class="od-ul-field od-ul-field--wide">
+						<label><input name="<?php echo esc_attr( $prefix . '[enabled]' ); ?>" type="checkbox" value="1" <?php checked( ! empty( $route['enabled'] ) ); ?>> <?php esc_html_e( 'このスラッグを有効にする', 'od-udemy-links' ); ?></label>
+					</div>
+				</div>
+
+				<div class="od-ul-coupons">
+					<div class="od-ul-coupons__heading">
+						<div>
+							<h4><?php esc_html_e( 'クーポン', 'od-udemy-links' ); ?></h4>
+							<p><?php esc_html_e( '有効期間内で優先順の数値が最も小さいクーポンが選ばれます。', 'od-udemy-links' ); ?></p>
+						</div>
+						<button class="button od-ul-add-coupon" type="button"><?php esc_html_e( 'クーポンを追加', 'od-udemy-links' ); ?></button>
+					</div>
+					<input name="<?php echo esc_attr( $prefix . '[coupons][__empty]' ); ?>" type="hidden" value="">
+					<div class="od-ul-coupon-list">
+						<?php foreach ( $coupons as $coupon_index => $coupon ) : ?>
+							<?php self::render_coupon( $coupon, $route_index, (string) $coupon_index ); ?>
+						<?php endforeach; ?>
+					</div>
+				</div>
+
+				<div class="od-ul-route__actions">
+					<button class="button-link-delete od-ul-remove-route" type="button"><?php esc_html_e( 'このスラッグ設定を削除', 'od-udemy-links' ); ?></button>
+				</div>
+			</div>
+		</details>
+		<?php
+	}
+
+	/**
+	 * Renders one coupon editor.
+	 *
+	 * @param array<string,mixed> $coupon      Coupon values.
+	 * @param string              $route_index Route input index.
+	 * @param string              $coupon_index Coupon input index.
+	 * @return void
+	 */
+	private static function render_coupon( $coupon, $route_index, $coupon_index ) {
+		$coupon    = wp_parse_args( $coupon, self::get_empty_coupon() );
+		$prefix    = self::OPTION_RULES . '[' . $route_index . '][coupons][' . $coupon_index . ']';
+		$field_key = sanitize_html_class( $route_index . '-' . $coupon_index );
+		?>
+		<div class="od-ul-coupon">
+			<input name="<?php echo esc_attr( $prefix . '[id]' ); ?>" type="hidden" value="<?php echo esc_attr( (string) $coupon['id'] ); ?>">
+			<div class="od-ul-coupon__topline">
+				<div class="od-ul-field od-ul-field--coupon-name">
+					<label for="od-ul-coupon-name-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( '管理名', 'od-udemy-links' ); ?></label>
+					<input class="regular-text" id="od-ul-coupon-name-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[name]' ); ?>" type="text" value="<?php echo esc_attr( (string) $coupon['name'] ); ?>" placeholder="期間限定セール">
+				</div>
+				<div class="od-ul-field od-ul-field--priority">
+					<label for="od-ul-coupon-priority-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( '優先順', 'od-udemy-links' ); ?></label>
+					<input id="od-ul-coupon-priority-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[priority]' ); ?>" type="number" min="1" step="1" value="<?php echo esc_attr( (string) $coupon['priority'] ); ?>" required>
+					<p class="description"><?php esc_html_e( '小さい数値を優先', 'od-udemy-links' ); ?></p>
+				</div>
+				<div class="od-ul-field od-ul-field--enabled">
+					<label><input name="<?php echo esc_attr( $prefix . '[enabled]' ); ?>" type="checkbox" value="1" <?php checked( ! empty( $coupon['enabled'] ) ); ?>> <?php esc_html_e( '有効', 'od-udemy-links' ); ?></label>
+				</div>
+			</div>
+			<div class="od-ul-field">
+				<label for="od-ul-coupon-url-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( 'クーポンURL', 'od-udemy-links' ); ?></label>
+				<input class="large-text code" id="od-ul-coupon-url-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[destination_url]' ); ?>" type="url" value="<?php echo esc_attr( (string) $coupon['destination_url'] ); ?>" placeholder="https://www.udemy.com/course/example/?couponCode=..." required>
+			</div>
+			<div class="od-ul-coupon__period">
+				<div class="od-ul-field">
+					<label for="od-ul-coupon-start-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( '開始日時', 'od-udemy-links' ); ?></label>
+					<input id="od-ul-coupon-start-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[start_at]' ); ?>" type="datetime-local" value="<?php echo esc_attr( self::to_datetime_local( (string) $coupon['start_at'] ) ); ?>">
+				</div>
+				<div class="od-ul-field">
+					<label for="od-ul-coupon-end-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( '終了日時', 'od-udemy-links' ); ?></label>
+					<input id="od-ul-coupon-end-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[end_at]' ); ?>" type="datetime-local" value="<?php echo esc_attr( self::to_datetime_local( (string) $coupon['end_at'] ) ); ?>">
+				</div>
+			</div>
+			<p class="description"><?php esc_html_e( '空欄側は期間を制限しません。WordPressのサイトタイムゾーンで判定します。', 'od-udemy-links' ); ?></p>
+			<div class="od-ul-coupon__actions">
+				<button class="button-link-delete od-ul-remove-coupon" type="button"><?php esc_html_e( 'このクーポンを削除', 'od-udemy-links' ); ?></button>
+			</div>
+		</div>
 		<?php
 	}
 
@@ -322,20 +415,20 @@ final class Settings {
 	}
 
 	/**
-	 * Returns all stored rules.
+	 * Returns all stored slug routes.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
-	public static function get_rules() {
-		$rules = get_option( self::OPTION_RULES, array() );
+	public static function get_routes() {
+		$routes = get_option( self::OPTION_RULES, array() );
 
-		return is_array( $rules ) ? array_values( $rules ) : array();
+		return is_array( $routes ) ? array_values( $routes ) : array();
 	}
 
 	/**
-	 * Builds a public stable URL for one relative path.
+	 * Builds a public stable URL for one slug.
 	 *
-	 * @param string $path Relative rule path.
+	 * @param string $path Relative route path.
 	 * @return string
 	 */
 	public static function get_redirect_url( $path ) {
@@ -366,9 +459,9 @@ final class Settings {
 	}
 
 	/**
-	 * Sanitizes all submitted redirect rules.
+	 * Sanitizes all submitted slug routes and coupons.
 	 *
-	 * @param mixed $value Submitted rules.
+	 * @param mixed $value Submitted routes.
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function sanitize_rules( $value ) {
@@ -376,30 +469,105 @@ final class Settings {
 			return array();
 		}
 
-		$rules = array();
+		$routes        = array();
+		$route_indexes = array();
 
-		foreach ( $value as $rule ) {
-			if ( ! is_array( $rule ) ) {
+		foreach ( $value as $route ) {
+			if ( ! is_array( $route ) ) {
 				continue;
 			}
 
-			$path = self::normalize_path( isset( $rule['path'] ) ? $rule['path'] : '' );
+			$path = self::normalize_path( isset( $route['path'] ) ? $route['path'] : '' );
 
 			if ( '' === $path ) {
 				continue;
 			}
 
-			$destination_url = self::sanitize_url( isset( $rule['destination_url'] ) ? $rule['destination_url'] : '' );
-			$fallback_url    = self::sanitize_url( isset( $rule['fallback_url'] ) ? $rule['fallback_url'] : '' );
-			$start_at        = self::normalize_datetime( isset( $rule['start_at'] ) ? $rule['start_at'] : '' );
-			$end_at          = self::normalize_datetime( isset( $rule['end_at'] ) ? $rule['end_at'] : '' );
+			$fallback_url = self::sanitize_url( isset( $route['fallback_url'] ) ? $route['fallback_url'] : '' );
+			$coupons      = self::sanitize_coupons( isset( $route['coupons'] ) ? $route['coupons'] : array(), $path );
 
-			if ( '' === $destination_url && '' === $fallback_url ) {
+			if ( '' === $fallback_url && empty( $coupons ) ) {
 				add_settings_error(
 					self::OPTION_RULES,
-					'od_ul_missing_urls',
-					/* translators: %s: Redirect rule path. */
-					sprintf( __( '「%s」にはクーポンURLまたはフォールバックURLが必要です。', 'od-udemy-links' ), $path ),
+					'od_ul_empty_route_' . sanitize_key( $path ),
+					/* translators: %s: Route path. */
+					sprintf( __( '「%s」にはクーポンまたはフォールバックURLが必要です。', 'od-udemy-links' ), $path ),
+					'error'
+				);
+				continue;
+			}
+
+			$route_data = array(
+				'id'           => isset( $route['id'] ) && is_string( $route['id'] ) && '' !== $route['id'] ? sanitize_key( $route['id'] ) : wp_generate_uuid4(),
+				'name'         => isset( $route['name'] ) && '' !== trim( (string) $route['name'] ) ? sanitize_text_field( $route['name'] ) : $path,
+				'path'         => $path,
+				'fallback_url' => $fallback_url,
+				'enabled'      => ! empty( $route['enabled'] ) ? 1 : 0,
+				'coupons'      => $coupons,
+			);
+
+			if ( isset( $route_indexes[ $path ] ) ) {
+				$existing_index                       = $route_indexes[ $path ];
+				$routes[ $existing_index ]['coupons'] = array_merge( $routes[ $existing_index ]['coupons'], $coupons );
+				$routes[ $existing_index ]['enabled'] = ! empty( $routes[ $existing_index ]['enabled'] ) || ! empty( $route_data['enabled'] ) ? 1 : 0;
+
+				if ( '' === $routes[ $existing_index ]['fallback_url'] ) {
+					$routes[ $existing_index ]['fallback_url'] = $fallback_url;
+				}
+
+				add_settings_error(
+					self::OPTION_RULES,
+					'od_ul_duplicate_route_' . sanitize_key( $path ),
+					/* translators: %s: Duplicate route path. */
+					sprintf( __( '重複したスラッグ「%s」のクーポンを1つにまとめました。', 'od-udemy-links' ), $path ),
+					'warning'
+				);
+				continue;
+			}
+
+			$route_indexes[ $path ] = count( $routes );
+			$routes[]               = $route_data;
+		}
+
+		foreach ( $routes as &$route ) {
+			usort( $route['coupons'], array( __CLASS__, 'compare_coupons' ) );
+		}
+		unset( $route );
+
+		return $routes;
+	}
+
+	/**
+	 * Sanitizes coupons belonging to one route.
+	 *
+	 * @param mixed  $value Submitted coupons.
+	 * @param string $path  Parent route path.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function sanitize_coupons( $value, $path ) {
+		if ( ! is_array( $value ) ) {
+			return array();
+		}
+
+		$coupons = array();
+
+		foreach ( $value as $coupon ) {
+			if ( ! is_array( $coupon ) ) {
+				continue;
+			}
+
+			$destination_url = self::sanitize_url( isset( $coupon['destination_url'] ) ? $coupon['destination_url'] : '' );
+			$start_at        = self::normalize_datetime( isset( $coupon['start_at'] ) ? $coupon['start_at'] : '' );
+			$end_at          = self::normalize_datetime( isset( $coupon['end_at'] ) ? $coupon['end_at'] : '' );
+			$priority        = isset( $coupon['priority'] ) ? absint( $coupon['priority'] ) : 10;
+			$priority        = max( 1, $priority );
+
+			if ( '' === $destination_url ) {
+				add_settings_error(
+					self::OPTION_RULES,
+					'od_ul_missing_coupon_url_' . sanitize_key( $path ) . '_' . count( $coupons ),
+					/* translators: %s: Parent route path. */
+					sprintf( __( '「%s」のクーポンURLを入力してください。', 'od-udemy-links' ), $path ),
 					'error'
 				);
 				continue;
@@ -408,27 +576,49 @@ final class Settings {
 			if ( '' !== $start_at && '' !== $end_at && $end_at < $start_at ) {
 				add_settings_error(
 					self::OPTION_RULES,
-					'od_ul_invalid_period',
-					/* translators: %s: Redirect rule path. */
-					sprintf( __( '「%s」の終了日時は開始日時より後に設定してください。', 'od-udemy-links' ), $path ),
+					'od_ul_invalid_period_' . sanitize_key( $path ) . '_' . count( $coupons ),
+					/* translators: %s: Parent route path. */
+					sprintf( __( '「%s」のクーポン終了日時は開始日時より後に設定してください。', 'od-udemy-links' ), $path ),
 					'error'
 				);
 				continue;
 			}
 
-			$rules[] = array(
-				'id'              => isset( $rule['id'] ) && is_string( $rule['id'] ) && '' !== $rule['id'] ? sanitize_key( $rule['id'] ) : wp_generate_uuid4(),
-				'name'            => isset( $rule['name'] ) ? sanitize_text_field( $rule['name'] ) : $path,
-				'path'            => $path,
+			/* translators: %d: Coupon priority number. */
+			$default_name = sprintf( __( 'クーポン %d', 'od-udemy-links' ), $priority );
+			$coupons[]    = array(
+				'id'              => isset( $coupon['id'] ) && is_string( $coupon['id'] ) && '' !== $coupon['id'] ? sanitize_key( $coupon['id'] ) : wp_generate_uuid4(),
+				'name'            => isset( $coupon['name'] ) && '' !== trim( (string) $coupon['name'] ) ? sanitize_text_field( $coupon['name'] ) : $default_name,
 				'destination_url' => $destination_url,
-				'fallback_url'    => $fallback_url,
+				'priority'        => $priority,
 				'start_at'        => $start_at,
 				'end_at'          => $end_at,
-				'enabled'         => ! empty( $rule['enabled'] ) ? 1 : 0,
+				'enabled'         => ! empty( $coupon['enabled'] ) ? 1 : 0,
 			);
 		}
 
-		return $rules;
+		return $coupons;
+	}
+
+	/**
+	 * Sorts coupons for predictable display.
+	 *
+	 * @param array<string,mixed> $coupon_a First coupon.
+	 * @param array<string,mixed> $coupon_b Second coupon.
+	 * @return int
+	 */
+	private static function compare_coupons( $coupon_a, $coupon_b ) {
+		$priority_a = isset( $coupon_a['priority'] ) ? (int) $coupon_a['priority'] : 10;
+		$priority_b = isset( $coupon_b['priority'] ) ? (int) $coupon_b['priority'] : 10;
+
+		if ( $priority_a !== $priority_b ) {
+			return $priority_a <=> $priority_b;
+		}
+
+		$name_a = isset( $coupon_a['name'] ) ? (string) $coupon_a['name'] : '';
+		$name_b = isset( $coupon_b['name'] ) ? (string) $coupon_b['name'] : '';
+
+		return strcmp( $name_a, $name_b );
 	}
 
 	/**
@@ -470,9 +660,6 @@ final class Settings {
 	/**
 	 * Schedules a rewrite refresh when the base path option is first created.
 	 *
-	 * WordPress fires the update-specific hook only after an option already
-	 * exists, so the first settings save needs a separate handler.
-	 *
 	 * @return void
 	 */
 	public static function schedule_rewrite_refresh_after_add() {
@@ -480,7 +667,7 @@ final class Settings {
 	}
 
 	/**
-	 * Refreshes rewrite rules after the new base path is registered on init.
+	 * Refreshes rewrite rules after path changes or plugin updates.
 	 *
 	 * @return void
 	 */
@@ -498,17 +685,32 @@ final class Settings {
 	}
 
 	/**
-	 * Returns blank defaults for a new row.
+	 * Returns blank defaults for a new route.
 	 *
 	 * @return array<string,mixed>
 	 */
-	private static function get_empty_rule() {
+	private static function get_empty_route() {
+		return array(
+			'id'           => '',
+			'name'         => '',
+			'path'         => '',
+			'fallback_url' => '',
+			'enabled'      => 1,
+			'coupons'      => array(),
+		);
+	}
+
+	/**
+	 * Returns blank defaults for a new coupon.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function get_empty_coupon() {
 		return array(
 			'id'              => '',
 			'name'            => '',
-			'path'            => '',
 			'destination_url' => '',
-			'fallback_url'    => '',
+			'priority'        => 10,
 			'start_at'        => '',
 			'end_at'          => '',
 			'enabled'         => 1,

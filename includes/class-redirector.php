@@ -92,66 +92,79 @@ final class Redirector {
 	public static function get_target_url( $path, $now = null ) {
 		$path  = Settings::normalize_path( $path );
 		$now   = $now instanceof \DateTimeImmutable ? $now : current_datetime();
-		$rules = array();
+		$route = null;
 
-		foreach ( Settings::get_rules() as $rule ) {
-			if ( empty( $rule['enabled'] ) || ! isset( $rule['path'] ) || $path !== $rule['path'] ) {
+		foreach ( Settings::get_routes() as $candidate ) {
+			if ( empty( $candidate['enabled'] ) || ! isset( $candidate['path'] ) || $path !== $candidate['path'] ) {
 				continue;
 			}
 
-			$rules[] = $rule;
+			$route = $candidate;
+			break;
 		}
 
-		if ( empty( $rules ) ) {
+		if ( ! is_array( $route ) ) {
 			return '';
 		}
 
-		usort( $rules, array( __CLASS__, 'compare_rules' ) );
+		$coupons   = isset( $route['coupons'] ) && is_array( $route['coupons'] ) ? $route['coupons'] : array();
+		$eligible  = array();
 		$now_value = $now->format( 'Y-m-d H:i:s' );
 
-		foreach ( $rules as $rule ) {
-			$start_at = isset( $rule['start_at'] ) ? (string) $rule['start_at'] : '';
-			$end_at   = isset( $rule['end_at'] ) ? (string) $rule['end_at'] : '';
+		foreach ( $coupons as $coupon ) {
+			if ( empty( $coupon['enabled'] ) ) {
+				continue;
+			}
+
+			$start_at = isset( $coupon['start_at'] ) ? (string) $coupon['start_at'] : '';
+			$end_at   = isset( $coupon['end_at'] ) ? (string) $coupon['end_at'] : '';
 
 			if ( ( '' === $start_at || $start_at <= $now_value ) && ( '' === $end_at || $end_at >= $now_value ) ) {
-				$destination_url = isset( $rule['destination_url'] ) ? (string) $rule['destination_url'] : '';
-
-				if ( self::is_valid_http_url( $destination_url ) ) {
-					return $destination_url;
-				}
+				$eligible[] = $coupon;
 			}
 		}
 
-		foreach ( $rules as $rule ) {
-			$fallback_url = isset( $rule['fallback_url'] ) ? (string) $rule['fallback_url'] : '';
+		usort( $eligible, array( __CLASS__, 'compare_coupons' ) );
 
-			if ( self::is_valid_http_url( $fallback_url ) ) {
-				return $fallback_url;
+		foreach ( $eligible as $coupon ) {
+			$destination_url = isset( $coupon['destination_url'] ) ? (string) $coupon['destination_url'] : '';
+
+			if ( self::is_valid_http_url( $destination_url ) ) {
+				return $destination_url;
 			}
 		}
 
-		return '';
+		$fallback_url = isset( $route['fallback_url'] ) ? (string) $route['fallback_url'] : '';
+
+		return self::is_valid_http_url( $fallback_url ) ? $fallback_url : '';
 	}
 
 	/**
-	 * Sorts matching rules by their start time and stable identifier.
+	 * Sorts coupons by priority, then most recent start time and identifier.
 	 *
-	 * @param array<string,mixed> $rule_a First rule.
-	 * @param array<string,mixed> $rule_b Second rule.
+	 * @param array<string,mixed> $coupon_a First coupon.
+	 * @param array<string,mixed> $coupon_b Second coupon.
 	 * @return int
 	 */
-	private static function compare_rules( $rule_a, $rule_b ) {
-		$start_a = isset( $rule_a['start_at'] ) ? (string) $rule_a['start_at'] : '';
-		$start_b = isset( $rule_b['start_at'] ) ? (string) $rule_b['start_at'] : '';
+	private static function compare_coupons( $coupon_a, $coupon_b ) {
+		$priority_a = isset( $coupon_a['priority'] ) ? (int) $coupon_a['priority'] : 10;
+		$priority_b = isset( $coupon_b['priority'] ) ? (int) $coupon_b['priority'] : 10;
+
+		if ( $priority_a !== $priority_b ) {
+			return $priority_a <=> $priority_b;
+		}
+
+		$start_a = isset( $coupon_a['start_at'] ) ? (string) $coupon_a['start_at'] : '';
+		$start_b = isset( $coupon_b['start_at'] ) ? (string) $coupon_b['start_at'] : '';
 
 		if ( $start_a !== $start_b ) {
 			return strcmp( $start_b, $start_a );
 		}
 
-		$id_a = isset( $rule_a['id'] ) ? (string) $rule_a['id'] : '';
-		$id_b = isset( $rule_b['id'] ) ? (string) $rule_b['id'] : '';
+		$id_a = isset( $coupon_a['id'] ) ? (string) $coupon_a['id'] : '';
+		$id_b = isset( $coupon_b['id'] ) ? (string) $coupon_b['id'] : '';
 
-		return strcmp( $id_b, $id_a );
+		return strcmp( $id_a, $id_b );
 	}
 
 	/**

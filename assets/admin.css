@@ -1,0 +1,174 @@
+.od-ul-settings {
+	max-width: 1200px;
+}
+
+.od-ul-settings .form-table > tbody > tr > th {
+	width: 180px;
+}
+
+.od-ul-path-builder {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.od-ul-routes-field {
+	max-width: 920px;
+}
+
+.od-ul-empty-state.is-hidden {
+	display: none;
+}
+
+.od-ul-route {
+	margin: 0 0 16px;
+	border: 1px solid #c3c4c7;
+	background: #fff;
+	box-shadow: 0 1px 1px rgb(0 0 0 / 4%);
+}
+
+.od-ul-route__summary {
+	display: grid;
+	grid-template-columns: minmax(180px, 1fr) minmax(140px, auto) auto;
+	gap: 12px;
+	align-items: center;
+	padding: 14px 16px;
+	cursor: pointer;
+	background: #f6f7f7;
+}
+
+.od-ul-route__summary:hover {
+	background: #f0f0f1;
+}
+
+.od-ul-route__title {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.od-ul-route__path {
+	overflow-wrap: anywhere;
+}
+
+.od-ul-route__count {
+	color: #50575e;
+	white-space: nowrap;
+}
+
+.od-ul-route__body {
+	padding: 20px;
+	border-top: 1px solid #c3c4c7;
+}
+
+.od-ul-route__settings {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 18px 24px;
+}
+
+.od-ul-field--wide {
+	grid-column: 1 / -1;
+}
+
+.od-ul-field > label {
+	display: block;
+	margin-bottom: 6px;
+	font-weight: 600;
+}
+
+.od-ul-field--enabled > label {
+	margin-bottom: 0;
+	font-weight: 400;
+}
+
+.od-ul-field input[type="text"],
+.od-ul-field input[type="url"] {
+	width: 100%;
+}
+
+.od-ul-coupons {
+	margin-top: 24px;
+	padding-top: 20px;
+	border-top: 1px solid #dcdcde;
+}
+
+.od-ul-coupons__heading {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 12px;
+}
+
+.od-ul-coupons__heading h4,
+.od-ul-coupons__heading p {
+	margin: 0 0 4px;
+}
+
+.od-ul-coupon {
+	margin: 0 0 12px;
+	padding: 16px;
+	border: 1px solid #dcdcde;
+	border-left: 4px solid #72aee6;
+	background: #fff;
+}
+
+.od-ul-coupon__topline {
+	display: grid;
+	grid-template-columns: minmax(180px, 1fr) 110px auto;
+	gap: 16px;
+	align-items: start;
+	margin-bottom: 14px;
+}
+
+.od-ul-field--priority input {
+	width: 90px;
+}
+
+.od-ul-field--enabled {
+	padding-top: 27px;
+}
+
+.od-ul-coupon__period {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(220px, 1fr));
+	gap: 16px;
+	margin-top: 14px;
+}
+
+.od-ul-coupon__period input {
+	width: 100%;
+}
+
+.od-ul-coupon__actions,
+.od-ul-route__actions {
+	margin-top: 14px;
+	text-align: right;
+}
+
+.od-ul-route__actions {
+	padding-top: 16px;
+	border-top: 1px solid #dcdcde;
+}
+
+@media screen and (max-width: 782px) {
+	.od-ul-settings .form-table > tbody > tr > th {
+		width: auto;
+	}
+
+	.od-ul-route__summary {
+		grid-template-columns: 1fr;
+		gap: 6px;
+	}
+
+	.od-ul-route__settings,
+	.od-ul-coupon__topline,
+	.od-ul-coupon__period {
+		grid-template-columns: 1fr;
+	}
+
+	.od-ul-field--enabled {
+		padding-top: 0;
+	}
+}
