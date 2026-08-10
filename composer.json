@@ -22,5 +22,8 @@
   "require-dev": {
     "dealerdirect/phpcodesniffer-composer-installer": "^1.2",
     "wp-coding-standards/wpcs": "^3.4"
+  },
+  "require": {
+    "inc2734/wp-github-plugin-updater": "^3.1"
   }
 }
