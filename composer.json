@@ -1,0 +1,26 @@
+{
+  "name": "olein-design/od-udemy-links",
+  "description": "Development tooling for the OD Udemy Links WordPress plugin.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "authors": [
+    {
+      "name": "Koji Kuno",
+      "homepage": "https://olein-design.com"
+    }
+  ],
+  "scripts": {
+    "lint": "phpcs",
+    "format": "phpcbf"
+  },
+  "config": {
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    },
+    "sort-packages": true
+  },
+  "require-dev": {
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.2",
+    "wp-coding-standards/wpcs": "^3.4"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "od-udemy-links",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Development tooling for the OD Udemy Links WordPress plugin.",
+  "scripts": {
+    "env:start": "wp-env start",
+    "env:stop": "wp-env stop",
+    "env:status": "wp-env status",
+    "env:logs": "wp-env logs",
+    "env:cli": "wp-env run cli wp"
+  },
+  "devDependencies": {
+    "@wordpress/env": "^11.12.0"
+  }
+}

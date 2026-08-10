@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<ruleset name="OD Udemy Links">
+	<description>WordPress Coding Standards for the OD Udemy Links plugin.</description>
+
+	<file>od-udemy-links.php</file>
+
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+
+	<arg name="basepath" value="."/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<rule ref="WordPress"/>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="od_udemy_links"/>
+				<element value="OdUdemyLinks"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>
