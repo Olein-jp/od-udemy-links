@@ -19,7 +19,7 @@ final class Plugin {
 	 *
 	 * @var string
 	 */
-	const VERSION = '0.2.2';
+	const VERSION = '0.3.0';
 
 	/**
 	 * Registers runtime hooks.
@@ -27,9 +27,23 @@ final class Plugin {
 	 * @return void
 	 */
 	public static function boot() {
+		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
 		Settings::register_hooks();
 		Migration::register_hooks();
 		Redirector::register_hooks();
+	}
+
+	/**
+	 * Loads the plugin translations for non-WordPress.org installations.
+	 *
+	 * @return void
+	 */
+	public static function load_textdomain() {
+		load_plugin_textdomain(
+			'od-udemy-links',
+			false,
+			dirname( plugin_basename( dirname( __DIR__ ) . '/od-udemy-links.php' ) ) . '/languages'
+		);
 	}
 
 	/**

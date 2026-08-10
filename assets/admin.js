@@ -6,6 +6,14 @@
 	const couponTemplate = document.getElementById( 'od-ul-coupon-template' );
 	const addRouteButton = document.getElementById( 'od-ul-add-route' );
 	const emptyState = document.getElementById( 'od-ul-empty-state' );
+	const strings = window.odUdemyLinksAdmin || {
+		unnamedRoute: 'Unnamed route',
+		unsetSlug: 'Slug not set',
+		couponCount: 'Coupons: %d',
+		copyUrl: 'Copy stable URL',
+		copySuccess: 'Copied',
+		copyFailure: 'Could not copy',
+	};
 	let uniqueIndex = Date.now();
 
 	if ( ! routes || ! routeTemplate || ! couponTemplate || ! addRouteButton ) {
@@ -36,15 +44,15 @@
 		const coupons = route.querySelectorAll( '.od-ul-coupon' );
 
 		if ( name && nameInput ) {
-			name.textContent = nameInput.value.trim() || '名称未設定のスラッグ';
+			name.textContent = nameInput.value.trim() || strings.unnamedRoute;
 		}
 
 		if ( path && pathInput ) {
-			path.textContent = pathInput.value.trim() || 'スラッグ未設定';
+			path.textContent = pathInput.value.trim() || strings.unsetSlug;
 		}
 
 		if ( count ) {
-			count.textContent = 'クーポン ' + coupons.length.toString() + '件';
+			count.textContent = strings.couponCount.replace( '%d', coupons.length.toString() );
 		}
 	}
 
@@ -82,7 +90,7 @@
 		const icon = button.querySelector( '.dashicons' );
 
 		if ( status ) {
-			status.textContent = success ? 'コピーしました' : 'コピーできませんでした';
+			status.textContent = success ? strings.copySuccess : strings.copyFailure;
 		}
 
 		if ( success && icon ) {
@@ -90,8 +98,8 @@
 			icon.classList.add( 'dashicons-yes' );
 		}
 
-		button.setAttribute( 'aria-label', success ? 'コピーしました' : '固定URLをコピー' );
-		button.setAttribute( 'title', success ? 'コピーしました' : '固定URLをコピー' );
+		button.setAttribute( 'aria-label', success ? strings.copySuccess : strings.copyUrl );
+		button.setAttribute( 'title', success ? strings.copySuccess : strings.copyUrl );
 
 		window.setTimeout( function () {
 			if ( status ) {
@@ -103,8 +111,8 @@
 				icon.classList.add( 'dashicons-admin-page' );
 			}
 
-			button.setAttribute( 'aria-label', '固定URLをコピー' );
-			button.setAttribute( 'title', '固定URLをコピー' );
+			button.setAttribute( 'aria-label', strings.copyUrl );
+			button.setAttribute( 'title', strings.copyUrl );
 		}, 2000 );
 	}
 

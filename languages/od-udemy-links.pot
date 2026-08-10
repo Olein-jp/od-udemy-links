@@ -1,0 +1,234 @@
+# Copyright (C) 2026 Koji Kuno
+# This file is distributed under the same license as the OD Udemy Links package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: OD Udemy Links 0.3.0\n"
+"Report-Msgid-Bugs-To: https://github.com/Olein-jp/od-udemy-links/issues\n"
+"POT-Creation-Date: 2026-08-10 20:46+0900\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: od-udemy-links\n"
+
+#: includes/class-settings.php:108
+msgid "Stable link settings"
+msgstr ""
+
+#: includes/class-settings.php:115
+msgid "Shared base path"
+msgstr ""
+
+#: includes/class-settings.php:123
+msgid "Access slugs"
+msgstr ""
+
+#: includes/class-settings.php:130
+msgid "Slug settings"
+msgstr ""
+
+#: includes/class-settings.php:144 includes/class-settings.php:205
+msgid "Udemy link settings"
+msgstr ""
+
+#: includes/class-settings.php:145
+msgid "OD Udemy Links"
+msgstr ""
+
+#: includes/class-settings.php:184 includes/class-settings.php:304
+msgid "Unnamed route"
+msgstr ""
+
+#: includes/class-settings.php:185 includes/class-settings.php:310
+msgid "Slug not set"
+msgstr ""
+
+#. translators: %d: Number of coupons.
+#: includes/class-settings.php:186 includes/class-settings.php:314
+#, php-format
+msgid "Coupons: %d"
+msgstr ""
+
+#: includes/class-settings.php:187 includes/class-settings.php:331
+#: includes/class-settings.php:333
+msgid "Copy stable URL"
+msgstr ""
+
+#: includes/class-settings.php:188
+msgid "Copied"
+msgstr ""
+
+#: includes/class-settings.php:189
+msgid "Could not copy"
+msgstr ""
+
+#: includes/class-settings.php:206
+msgid ""
+"Create a stable URL for each access slug and manage the coupons used by that "
+"URL."
+msgstr ""
+
+#: includes/class-settings.php:211
+msgid "Save settings"
+msgstr ""
+
+#: includes/class-settings.php:224
+msgid ""
+"This path is shared by all stable URLs. Changing it also changes published "
+"stable URLs."
+msgstr ""
+
+#: includes/class-settings.php:233
+msgid ""
+"You can register multiple coupons for each slug. The coupon with the lowest "
+"priority number within its active period is used."
+msgstr ""
+
+#: includes/class-settings.php:255
+msgid "slug"
+msgstr ""
+
+#: includes/class-settings.php:257
+msgid "Example: coupon/udemy. You can omit the leading and trailing slashes."
+msgstr ""
+
+#: includes/class-settings.php:272
+msgid ""
+"No slugs have been added yet. Create a stable URL by selecting \"Add slug\"."
+msgstr ""
+
+#: includes/class-settings.php:279
+msgid "Add slug"
+msgstr ""
+
+#: includes/class-settings.php:322 includes/class-settings.php:392
+msgid "Management name"
+msgstr ""
+
+#: includes/class-settings.php:323
+msgid "WordPress Super Basics"
+msgstr ""
+
+#: includes/class-settings.php:326
+msgid "Access slug"
+msgstr ""
+
+#: includes/class-settings.php:338
+msgid "The stable URL will be displayed after saving."
+msgstr ""
+
+#: includes/class-settings.php:342
+msgid "Fallback URL"
+msgstr ""
+
+#: includes/class-settings.php:344
+msgid "Visitors are redirected here when no coupon is active."
+msgstr ""
+
+#: includes/class-settings.php:347
+msgid "Enable this slug"
+msgstr ""
+
+#: includes/class-settings.php:354
+msgid "Coupons"
+msgstr ""
+
+#: includes/class-settings.php:355
+msgid ""
+"The coupon with the lowest priority number within its active period is "
+"selected."
+msgstr ""
+
+#: includes/class-settings.php:357
+msgid "Add coupon"
+msgstr ""
+
+#: includes/class-settings.php:368
+msgid "Delete this slug"
+msgstr ""
+
+#: includes/class-settings.php:393
+msgid "Limited-time sale"
+msgstr ""
+
+#: includes/class-settings.php:396
+msgid "Priority"
+msgstr ""
+
+#: includes/class-settings.php:398
+msgid "Lower numbers take priority"
+msgstr ""
+
+#: includes/class-settings.php:401
+msgid "Enabled"
+msgstr ""
+
+#: includes/class-settings.php:405
+msgid "Coupon URL"
+msgstr ""
+
+#: includes/class-settings.php:410
+msgid "Start date and time"
+msgstr ""
+
+#: includes/class-settings.php:414
+msgid "End date and time (Udemy)"
+msgstr ""
+
+#: includes/class-settings.php:418
+msgid ""
+"You can paste the PDT/PST expiration string shown by Udemy directly into the "
+"end field. It is converted to the WordPress site timezone when saved. An "
+"empty field does not limit that side of the period."
+msgstr ""
+
+#: includes/class-settings.php:420
+msgid "Delete this coupon"
+msgstr ""
+
+#: includes/class-settings.php:474
+msgid "Enter a shared base path."
+msgstr ""
+
+#. translators: %s: Route path.
+#: includes/class-settings.php:514
+#, php-format
+msgid "The route \"%s\" requires a coupon or fallback URL."
+msgstr ""
+
+#. translators: %s: Duplicate route path.
+#: includes/class-settings.php:542
+#, php-format
+msgid "Coupons from the duplicate slug \"%s\" were merged into one route."
+msgstr ""
+
+#. translators: %s: Parent route path.
+#: includes/class-settings.php:592
+#, php-format
+msgid "Enter a coupon URL for \"%s\"."
+msgstr ""
+
+#. translators: %s: Parent route path.
+#: includes/class-settings.php:603
+#, php-format
+msgid ""
+"Enter the end date and time for \"%s\" in the format \"2026/09/09 19:03 "
+"PDT\". This coupon was disabled for safety."
+msgstr ""
+
+#. translators: %s: Parent route path.
+#: includes/class-settings.php:613
+#, php-format
+msgid ""
+"Set the coupon end date and time for \"%s\" after its start date and time."
+msgstr ""
+
+#. translators: %d: Coupon priority number.
+#: includes/class-settings.php:620
+#, php-format
+msgid "Coupon %d"
+msgstr ""

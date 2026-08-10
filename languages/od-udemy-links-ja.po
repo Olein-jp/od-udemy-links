@@ -1,0 +1,164 @@
+# Copyright (C) 2026 Koji Kuno
+# This file is distributed under the same license as the OD Udemy Links package.
+msgid ""
+msgstr ""
+"Project-Id-Version: OD Udemy Links 0.3.0\n"
+"Report-Msgid-Bugs-To: https://github.com/Olein-jp/od-udemy-links/issues\n"
+"POT-Creation-Date: 2026-08-10 20:46+0900\n"
+"PO-Revision-Date: 2026-08-10 20:46+0900\n"
+"Last-Translator: Koji Kuno\n"
+"Language-Team: Japanese\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: od-udemy-links\n"
+
+msgid "Stable link settings"
+msgstr "固定リンク設定"
+
+msgid "Shared base path"
+msgstr "共通の基底パス"
+
+msgid "Access slugs"
+msgstr "アクセススラッグ"
+
+msgid "Slug settings"
+msgstr "スラッグ設定"
+
+msgid "Udemy link settings"
+msgstr "Udemyリンク設定"
+
+msgid "OD Udemy Links"
+msgstr "OD Udemy Links"
+
+msgid "Unnamed route"
+msgstr "名称未設定のスラッグ"
+
+msgid "Slug not set"
+msgstr "スラッグ未設定"
+
+#, php-format
+msgid "Coupons: %d"
+msgstr "クーポン %d件"
+
+msgid "Copy stable URL"
+msgstr "固定URLをコピー"
+
+msgid "Copied"
+msgstr "コピーしました"
+
+msgid "Could not copy"
+msgstr "コピーできませんでした"
+
+msgid "Create a stable URL for each access slug and manage the coupons used by that URL."
+msgstr "アクセスされる固定URLをスラッグごとに作成し、その配下で使用するクーポンを管理します。"
+
+msgid "Save settings"
+msgstr "設定を保存"
+
+msgid "This path is shared by all stable URLs. Changing it also changes published stable URLs."
+msgstr "すべての固定URLに共通するパスです。変更すると公開済みの固定URLも変わります。"
+
+msgid "You can register multiple coupons for each slug. The coupon with the lowest priority number within its active period is used."
+msgstr "スラッグごとに複数のクーポンを登録できます。有効期間内のクーポンから、優先順の数値が最も小さいものを使用します。"
+
+msgid "slug"
+msgstr "スラッグ"
+
+msgid "Example: coupon/udemy. You can omit the leading and trailing slashes."
+msgstr "例: coupon/udemy。先頭と末尾のスラッシュは省略できます。"
+
+msgid "No slugs have been added yet. Create a stable URL by selecting \"Add slug\"."
+msgstr "まだスラッグがありません。「スラッグを追加」から固定URLを作成してください。"
+
+msgid "Add slug"
+msgstr "スラッグを追加"
+
+msgid "Management name"
+msgstr "管理名"
+
+msgid "WordPress Super Basics"
+msgstr "WordPress超入門講座"
+
+msgid "Access slug"
+msgstr "アクセススラッグ"
+
+msgid "The stable URL will be displayed after saving."
+msgstr "保存後に固定URLが表示されます。"
+
+msgid "Fallback URL"
+msgstr "フォールバックURL"
+
+msgid "Visitors are redirected here when no coupon is active."
+msgstr "有効なクーポンがないときの転送先です。"
+
+msgid "Enable this slug"
+msgstr "このスラッグを有効にする"
+
+msgid "Coupons"
+msgstr "クーポン"
+
+msgid "The coupon with the lowest priority number within its active period is selected."
+msgstr "有効期間内で優先順の数値が最も小さいクーポンが選ばれます。"
+
+msgid "Add coupon"
+msgstr "クーポンを追加"
+
+msgid "Delete this slug"
+msgstr "このスラッグ設定を削除"
+
+msgid "Limited-time sale"
+msgstr "期間限定セール"
+
+msgid "Priority"
+msgstr "優先順"
+
+msgid "Lower numbers take priority"
+msgstr "小さい数値を優先"
+
+msgid "Enabled"
+msgstr "有効"
+
+msgid "Coupon URL"
+msgstr "クーポンURL"
+
+msgid "Start date and time"
+msgstr "開始日時"
+
+msgid "End date and time (Udemy)"
+msgstr "終了日時（Udemy）"
+
+msgid "You can paste the PDT/PST expiration string shown by Udemy directly into the end field. It is converted to the WordPress site timezone when saved. An empty field does not limit that side of the period."
+msgstr "終了日時にはUdemy表示のPDT/PST文字列をそのまま貼り付けられます。保存時にWordPressのサイトタイムゾーンへ変換します。空欄側は期間を制限しません。"
+
+msgid "Delete this coupon"
+msgstr "このクーポンを削除"
+
+msgid "Enter a shared base path."
+msgstr "共通の基底パスを入力してください。"
+
+#, php-format
+msgid "The route \"%s\" requires a coupon or fallback URL."
+msgstr "「%s」にはクーポンまたはフォールバックURLが必要です。"
+
+#, php-format
+msgid "Coupons from the duplicate slug \"%s\" were merged into one route."
+msgstr "重複したスラッグ「%s」のクーポンを1つにまとめました。"
+
+#, php-format
+msgid "Enter a coupon URL for \"%s\"."
+msgstr "「%s」のクーポンURLを入力してください。"
+
+#, php-format
+msgid "Enter the end date and time for \"%s\" in the format \"2026/09/09 19:03 PDT\". This coupon was disabled for safety."
+msgstr "「%s」の終了日時は「2026/09/09 19:03 PDT」の形式で入力してください。安全のため、このクーポンを無効にしました。"
+
+#, php-format
+msgid "Set the coupon end date and time for \"%s\" after its start date and time."
+msgstr "「%s」のクーポン終了日時は開始日時より後に設定してください。"
+
+#, php-format
+msgid "Coupon %d"
+msgstr "クーポン %d"
