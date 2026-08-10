@@ -2,7 +2,7 @@
 /**
  * Plugin Name: OD Udemy Links
  * Description: Udemy links management for WordPress.
- * Version: 0.2.0
+ * Version: 0.2.1
  * Requires at least: 5.9
  * Requires PHP: 7.4
  * Author: Koji Kuno

@@ -4,7 +4,7 @@ Tags: udemy, coupons, redirects, course links
 Requires at least: 5.9
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,7 +42,7 @@ Settings are stored in one WordPress option. The plugin does not register public
 
 == Coupon selection ==
 
-Dates are evaluated using the WordPress site timezone. Start and end times are inclusive.
+Dates are evaluated using the WordPress site timezone. Start and end times are inclusive. Udemy expiration strings such as `2026/09/09 19:03 PDT` or their PST equivalent can be pasted directly into the end time field.
 
 Different access slugs work independently. Coupons configured below the same slug share one public URL.
 
@@ -55,6 +55,10 @@ When no destination is currently active, the fallback URL from the matching path
 This plugin does not call Udemy APIs and does not send administrator data to an external service. Visitors are redirected to the URLs configured by an administrator. Those destination sites may apply their own privacy policies.
 
 == Changelog ==
+
+= 0.2.1 =
+* Accepted Udemy PDT/PST expiration strings directly in coupon end-time fields.
+* Renamed the WordPress Settings menu item to OD Udemy Links.
 
 = 0.2.0 =
 * Redesigned settings around access slugs with nested coupon lists.

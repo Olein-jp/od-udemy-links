@@ -142,7 +142,7 @@ final class Settings {
 	public static function add_settings_page() {
 		add_options_page(
 			__( 'Udemyリンク設定', 'od-udemy-links' ),
-			__( 'Udemyリンク', 'od-udemy-links' ),
+			'OD Udemy Links',
 			'manage_options',
 			self::PAGE_SLUG,
 			array( __CLASS__, 'render_settings_page' )
@@ -391,11 +391,11 @@ final class Settings {
 					<input id="od-ul-coupon-start-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[start_at]' ); ?>" type="datetime-local" value="<?php echo esc_attr( self::to_datetime_local( (string) $coupon['start_at'] ) ); ?>">
 				</div>
 				<div class="od-ul-field">
-					<label for="od-ul-coupon-end-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( '終了日時', 'od-udemy-links' ); ?></label>
-					<input id="od-ul-coupon-end-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[end_at]' ); ?>" type="datetime-local" value="<?php echo esc_attr( self::to_datetime_local( (string) $coupon['end_at'] ) ); ?>">
+					<label for="od-ul-coupon-end-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( '終了日時（Udemy）', 'od-udemy-links' ); ?></label>
+					<input class="code" id="od-ul-coupon-end-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[end_at]' ); ?>" type="text" value="<?php echo esc_attr( self::to_udemy_datetime( (string) $coupon['end_at'] ) ); ?>" placeholder="2026/09/09 19:03 PDT" pattern="[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2} (PDT|PST)" title="2026/09/09 19:03 PDT">
 				</div>
 			</div>
-			<p class="description"><?php esc_html_e( '空欄側は期間を制限しません。WordPressのサイトタイムゾーンで判定します。', 'od-udemy-links' ); ?></p>
+			<p class="description"><?php esc_html_e( '終了日時にはUdemy表示のPDT/PST文字列をそのまま貼り付けられます。保存時にWordPressのサイトタイムゾーンへ変換します。空欄側は期間を制限しません。', 'od-udemy-links' ); ?></p>
 			<div class="od-ul-coupon__actions">
 				<button class="button-link-delete od-ul-remove-coupon" type="button"><?php esc_html_e( 'このクーポンを削除', 'od-udemy-links' ); ?></button>
 			</div>
@@ -558,7 +558,9 @@ final class Settings {
 
 			$destination_url = self::sanitize_url( isset( $coupon['destination_url'] ) ? $coupon['destination_url'] : '' );
 			$start_at        = self::normalize_datetime( isset( $coupon['start_at'] ) ? $coupon['start_at'] : '' );
-			$end_at          = self::normalize_datetime( isset( $coupon['end_at'] ) ? $coupon['end_at'] : '' );
+			$end_value       = isset( $coupon['end_at'] ) && is_string( $coupon['end_at'] ) ? trim( $coupon['end_at'] ) : '';
+			$end_at          = self::normalize_datetime( $end_value, true );
+			$end_is_valid    = '' === $end_value || '' !== $end_at;
 			$priority        = isset( $coupon['priority'] ) ? absint( $coupon['priority'] ) : 10;
 			$priority        = max( 1, $priority );
 
@@ -571,6 +573,16 @@ final class Settings {
 					'error'
 				);
 				continue;
+			}
+
+			if ( ! $end_is_valid ) {
+				add_settings_error(
+					self::OPTION_RULES,
+					'od_ul_invalid_udemy_end_' . sanitize_key( $path ) . '_' . count( $coupons ),
+					/* translators: %s: Parent route path. */
+					sprintf( __( '「%s」の終了日時は「2026/09/09 19:03 PDT」の形式で入力してください。安全のため、このクーポンを無効にしました。', 'od-udemy-links' ), $path ),
+					'error'
+				);
 			}
 
 			if ( '' !== $start_at && '' !== $end_at && $end_at < $start_at ) {
@@ -593,7 +605,7 @@ final class Settings {
 				'priority'        => $priority,
 				'start_at'        => $start_at,
 				'end_at'          => $end_at,
-				'enabled'         => ! empty( $coupon['enabled'] ) ? 1 : 0,
+				'enabled'         => ! empty( $coupon['enabled'] ) && $end_is_valid ? 1 : 0,
 			);
 		}
 
@@ -737,19 +749,30 @@ final class Settings {
 	/**
 	 * Normalizes a datetime-local or stored site-local datetime.
 	 *
-	 * @param mixed $value Raw datetime.
+	 * @param mixed $value                 Raw datetime.
+	 * @param bool  $allow_udemy_timezone Whether to accept Udemy PDT/PST format.
 	 * @return string
 	 */
-	private static function normalize_datetime( $value ) {
+	private static function normalize_datetime( $value, $allow_udemy_timezone = false ) {
 		if ( ! is_string( $value ) || '' === $value ) {
 			return '';
 		}
 
-		$value = sanitize_text_field( $value );
-		$value = str_replace( 'T', ' ', $value );
-		$date  = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i', substr( $value, 0, 16 ), wp_timezone() );
+		$value = trim( sanitize_text_field( $value ) );
 
-		return false !== $date ? $date->format( 'Y-m-d H:i:s' ) : '';
+		if ( $allow_udemy_timezone && preg_match( '/^(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}) (PDT|PST)$/i', $value, $matches ) ) {
+			$timezone = 'PDT' === strtoupper( $matches[2] ) ? new \DateTimeZone( '-07:00' ) : new \DateTimeZone( '-08:00' );
+			$date     = \DateTimeImmutable::createFromFormat( '!Y/m/d H:i', $matches[1], $timezone );
+			$errors   = \DateTimeImmutable::getLastErrors();
+
+			return false !== $date && ( false === $errors || ( 0 === $errors['warning_count'] && 0 === $errors['error_count'] ) ) ? $date->setTimezone( wp_timezone() )->format( 'Y-m-d H:i:s' ) : '';
+		}
+
+		$value  = str_replace( 'T', ' ', $value );
+		$date   = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i', substr( $value, 0, 16 ), wp_timezone() );
+		$errors = \DateTimeImmutable::getLastErrors();
+
+		return false !== $date && ( false === $errors || ( 0 === $errors['warning_count'] && 0 === $errors['error_count'] ) ) ? $date->format( 'Y-m-d H:i:s' ) : '';
 	}
 
 	/**
@@ -760,5 +783,25 @@ final class Settings {
 	 */
 	private static function to_datetime_local( $value ) {
 		return '' !== $value ? str_replace( ' ', 'T', substr( $value, 0, 16 ) ) : '';
+	}
+
+	/**
+	 * Converts a stored site-local datetime to Udemy's Pacific time format.
+	 *
+	 * @param string $value Stored site-local datetime.
+	 * @return string
+	 */
+	private static function to_udemy_datetime( $value ) {
+		if ( '' === $value ) {
+			return '';
+		}
+
+		$date = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $value, wp_timezone() );
+
+		if ( false === $date ) {
+			return '';
+		}
+
+		return $date->setTimezone( new \DateTimeZone( 'America/Los_Angeles' ) )->format( 'Y/m/d H:i T' );
 	}
 }
