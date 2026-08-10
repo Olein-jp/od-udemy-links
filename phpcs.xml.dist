@@ -3,6 +3,7 @@
 	<description>WordPress Coding Standards for the OD Udemy Links plugin.</description>
 
 	<file>od-udemy-links.php</file>
+	<file>includes</file>
 
 	<exclude-pattern>*/node_modules/*</exclude-pattern>
 	<exclude-pattern>*/vendor/*</exclude-pattern>
@@ -18,6 +19,7 @@
 			<property name="prefixes" type="array">
 				<element value="od_udemy_links"/>
 				<element value="OdUdemyLinks"/>
+				<element value="OleinDesign"/>
 			</property>
 		</properties>
 	</rule>

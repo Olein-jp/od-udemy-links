@@ -17,6 +17,14 @@
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/includes/class-post-types.php';
+require_once __DIR__ . '/includes/class-redirector.php';
+require_once __DIR__ . '/includes/class-admin.php';
+require_once __DIR__ . '/includes/class-plugin.php';
+
+register_activation_hook( __FILE__, array( 'OleinDesign\\UdemyLinks\\Plugin', 'activate' ) );
+register_deactivation_hook( __FILE__, array( 'OleinDesign\\UdemyLinks\\Plugin', 'deactivate' ) );
+
 /**
  * Initializes the GitHub-based plugin updater.
  *
@@ -39,3 +47,5 @@ function od_udemy_links_initialize_updater() {
 }
 
 od_udemy_links_initialize_updater();
+
+OleinDesign\UdemyLinks\Plugin::boot();
