@@ -4,51 +4,66 @@ Tags: udemy, coupons, redirects, course links
 Requires at least: 5.9
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Manage stable links for Udemy courses and automatically redirect visitors to an active coupon or a course-specific fallback URL.
+Manage stable Udemy coupon links and redirect visitors to the URL active for each configured path.
 
 == Description ==
 
-OD Udemy Links separates links in posts and patterns from changing Udemy coupon URLs.
+OD Udemy Links separates links published in posts, patterns, email, and social media from changing Udemy coupon URLs.
 
-Each course receives a stable URL:
+Redirect rules are managed from **Settings → Udemy Links**. Each rule has:
 
-`https://example.com/go/udemy/course-slug/`
+* A management name
+* A relative path
+* A coupon destination URL
+* An optional fallback URL
+* An optional start and end time
+* An enabled state
 
-The stable URL redirects with HTTP 302 to:
+The shared base path defaults to `go/udemy` and can be changed to a path such as `coupon/udemy`.
 
-1. The active coupon URL when the current site-local time is inside its configured period.
-2. The course-specific fallback URL when no coupon is active.
+For example, two coupons can be available for the same course at the same time through independent stable URLs:
 
-The fallback URL is entered as a complete URL, so it can retain a Udemy referral code or other course-specific parameters.
+* `/coupon/udemy/wpb/custom/`
+* `/coupon/udemy/wpb/limited/`
 
-Course and coupon data is stored in the WordPress database. No real course URLs, coupon codes, credentials, or API secrets are stored in this repository.
+Rules sharing the same relative path act as a scheduled link lane. The rule with the latest active start time is selected. If no rule in that lane is active, its configured fallback URL is used.
+
+Settings are stored in one WordPress option. The plugin does not register public or private custom post types. No real coupon data, credentials, or API secrets are stored in this repository.
 
 == Installation ==
 
 1. Upload the plugin directory to `/wp-content/plugins/`.
 2. Activate OD Udemy Links.
-3. Open **Udemy講座** in WordPress admin.
-4. Add a course with a stable slug, Udemy course URL, and fallback URL.
-5. Add one or more scheduled coupons for the course.
-6. Replace direct Udemy links in posts, patterns, email, and social profiles with the stable `/go/udemy/{slug}/` URL.
+3. Open **Settings → Udemy Links** in WordPress admin.
+4. Configure the shared base path.
+5. Add one or more redirect rules.
+6. Replace direct Udemy links in posts, patterns, email, and social profiles with the stable URLs shown in the settings screen.
 
-== Coupon selection ==
+== Rule selection ==
 
 Dates are evaluated using the WordPress site timezone. Start and end times are inclusive.
 
-If periods overlap, the published coupon with the latest start time is selected. If start times are identical, the most recently created coupon is selected.
+Different relative paths work independently and can be active in parallel. Rules with the same relative path can be used to schedule future replacements without changing the public URL.
 
-An explicit coupon URL takes priority. If it is empty, the plugin appends `couponCode` to the course URL.
+If periods for the same path overlap, the rule with the latest start time is selected. Empty start or end values mean that side of the period is unrestricted.
+
+When no destination is currently active, the fallback URL from the matching path is used. An unknown path returns a WordPress 404 response.
 
 == Privacy and external services ==
 
 This plugin does not call Udemy APIs and does not send administrator data to an external service. Visitors are redirected to the URLs configured by an administrator. Those destination sites may apply their own privacy policies.
 
 == Changelog ==
+
+= 0.1.1 =
+* Replaced course and coupon custom post types with an Options API redirect rule list.
+* Added a settings screen for the shared base path and redirect rules.
+* Added independent and scheduled stable URL paths.
+* Added automatic migration of version 0.1.0 course and coupon data.
 
 = 0.1.0 =
 * Initial course and coupon management screens.

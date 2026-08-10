@@ -20,12 +20,9 @@ final class Plugin {
 	 * @return void
 	 */
 	public static function boot() {
-		Post_Types::register_hooks();
+		Settings::register_hooks();
+		Migration::register_hooks();
 		Redirector::register_hooks();
-
-		if ( is_admin() ) {
-			Admin::register_hooks();
-		}
 	}
 
 	/**
@@ -34,7 +31,7 @@ final class Plugin {
 	 * @return void
 	 */
 	public static function activate() {
-		Post_Types::register();
+		Migration::run();
 		Redirector::add_rewrite_rules();
 		flush_rewrite_rules();
 	}

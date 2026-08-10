@@ -32,7 +32,7 @@ if [[ -z "${plugin_version}" ]]; then
 	exit 1
 fi
 
-if [[ -n "${release_version}" && "${release_version#v}" != "${plugin_version}" ]]; then
+if [[ -n "${release_version}" && "${release_version}" != "${plugin_version}" ]]; then
 	echo "Release tag ${release_version} does not match plugin version ${plugin_version}." >&2
 	exit 1
 fi

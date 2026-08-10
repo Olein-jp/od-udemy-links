@@ -1,6 +1,6 @@
 <?php
 /**
- * Fixed URL routing and coupon selection.
+ * Fixed URL routing and redirect rule selection.
  *
  * @package OdUdemyLinks
  */
@@ -10,16 +10,16 @@ namespace OleinDesign\UdemyLinks;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Redirects stable course URLs to the best current sales URL.
+ * Redirects a stable relative path to its current coupon or fallback URL.
  */
 final class Redirector {
 
 	/**
-	 * Public query variable used by the rewrite rule.
+	 * Public query variable containing the relative rule path.
 	 *
 	 * @var string
 	 */
-	const QUERY_VAR = 'od_ul_course';
+	const QUERY_VAR = 'od_ul_path';
 
 	/**
 	 * Registers routing hooks.
@@ -33,22 +33,22 @@ final class Redirector {
 	}
 
 	/**
-	 * Adds the stable /go/udemy/{slug} route.
+	 * Adds one wildcard rule below the configured base path.
 	 *
 	 * @return void
 	 */
 	public static function add_rewrite_rules() {
 		add_rewrite_rule(
-			'^go/udemy/([^/]+)/?$',
+			'^' . preg_quote( Settings::get_base_path(), '#' ) . '/(.+?)/?$',
 			'index.php?' . self::QUERY_VAR . '=$matches[1]',
 			'top'
 		);
 	}
 
 	/**
-	 * Allows the course slug query variable.
+	 * Allows the redirect path query variable.
 	 *
-	 * @param string[] $query_vars Registered public query variables.
+	 * @param string[] $query_vars Registered query variables.
 	 * @return string[]
 	 */
 	public static function register_query_var( $query_vars ) {
@@ -58,34 +58,18 @@ final class Redirector {
 	}
 
 	/**
-	 * Redirects a stable course URL to its active coupon or fallback URL.
+	 * Redirects a matched stable path.
 	 *
 	 * @return void
 	 */
 	public static function maybe_redirect() {
-		$course_slug = get_query_var( self::QUERY_VAR );
+		$path = get_query_var( self::QUERY_VAR );
 
-		if ( ! is_string( $course_slug ) || '' === $course_slug ) {
+		if ( ! is_string( $path ) || '' === $path ) {
 			return;
 		}
 
-		$course = get_page_by_path( sanitize_title( $course_slug ), OBJECT, Post_Types::COURSE );
-
-		if ( ! $course instanceof \WP_Post || 'publish' !== $course->post_status ) {
-			self::set_not_found();
-			return;
-		}
-
-		$target_url    = '';
-		$active_coupon = self::get_active_coupon( $course->ID );
-
-		if ( $active_coupon instanceof \WP_Post ) {
-			$target_url = self::get_coupon_url( $active_coupon, $course );
-		}
-
-		if ( '' === $target_url ) {
-			$target_url = (string) get_post_meta( $course->ID, '_od_ul_fallback_url', true );
-		}
+		$target_url = self::get_target_url( $path );
 
 		if ( ! self::is_valid_http_url( $target_url ) ) {
 			self::set_not_found();
@@ -99,73 +83,75 @@ final class Redirector {
 	}
 
 	/**
-	 * Finds the active coupon with the latest start date.
+	 * Resolves the current destination for one relative path.
 	 *
-	 * @param int $course_id Course post ID.
-	 * @return \WP_Post|null
-	 */
-	public static function get_active_coupon( $course_id ) {
-		$now = current_datetime()->format( 'Y-m-d H:i:s' );
-
-		$coupons = get_posts(
-			array(
-				'post_type'      => Post_Types::COUPON,
-				'post_status'    => 'publish',
-				'posts_per_page' => 1,
-				'no_found_rows'  => true,
-				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Operational coupon data is intentionally stored as post meta and queried once per redirect.
-				'meta_query'     => array(
-					'course_clause' => array(
-						'key'     => '_od_ul_course_id',
-						'value'   => (int) $course_id,
-						'compare' => '=',
-						'type'    => 'NUMERIC',
-					),
-					'start_clause'  => array(
-						'key'     => '_od_ul_start_at',
-						'value'   => $now,
-						'compare' => '<=',
-						'type'    => 'DATETIME',
-					),
-					'end_clause'    => array(
-						'key'     => '_od_ul_end_at',
-						'value'   => $now,
-						'compare' => '>=',
-						'type'    => 'DATETIME',
-					),
-				),
-				'orderby'        => array(
-					'start_clause' => 'DESC',
-					'ID'           => 'DESC',
-				),
-			)
-		);
-
-		return isset( $coupons[0] ) && $coupons[0] instanceof \WP_Post ? $coupons[0] : null;
-	}
-
-	/**
-	 * Resolves an explicit coupon URL or builds one from the course URL and code.
-	 *
-	 * @param \WP_Post $coupon Coupon post.
-	 * @param \WP_Post $course Course post.
+	 * @param string                  $path Relative rule path.
+	 * @param \DateTimeImmutable|null $now  Optional site-local time for tests.
 	 * @return string
 	 */
-	public static function get_coupon_url( $coupon, $course ) {
-		$explicit_url = (string) get_post_meta( $coupon->ID, '_od_ul_coupon_url', true );
+	public static function get_target_url( $path, $now = null ) {
+		$path  = Settings::normalize_path( $path );
+		$now   = $now instanceof \DateTimeImmutable ? $now : current_datetime();
+		$rules = array();
 
-		if ( self::is_valid_http_url( $explicit_url ) ) {
-			return $explicit_url;
+		foreach ( Settings::get_rules() as $rule ) {
+			if ( empty( $rule['enabled'] ) || ! isset( $rule['path'] ) || $path !== $rule['path'] ) {
+				continue;
+			}
+
+			$rules[] = $rule;
 		}
 
-		$course_url  = (string) get_post_meta( $course->ID, '_od_ul_course_url', true );
-		$coupon_code = (string) get_post_meta( $coupon->ID, '_od_ul_coupon_code', true );
-
-		if ( '' === $coupon_code || ! self::is_valid_http_url( $course_url ) ) {
+		if ( empty( $rules ) ) {
 			return '';
 		}
 
-		return add_query_arg( 'couponCode', $coupon_code, $course_url );
+		usort( $rules, array( __CLASS__, 'compare_rules' ) );
+		$now_value = $now->format( 'Y-m-d H:i:s' );
+
+		foreach ( $rules as $rule ) {
+			$start_at = isset( $rule['start_at'] ) ? (string) $rule['start_at'] : '';
+			$end_at   = isset( $rule['end_at'] ) ? (string) $rule['end_at'] : '';
+
+			if ( ( '' === $start_at || $start_at <= $now_value ) && ( '' === $end_at || $end_at >= $now_value ) ) {
+				$destination_url = isset( $rule['destination_url'] ) ? (string) $rule['destination_url'] : '';
+
+				if ( self::is_valid_http_url( $destination_url ) ) {
+					return $destination_url;
+				}
+			}
+		}
+
+		foreach ( $rules as $rule ) {
+			$fallback_url = isset( $rule['fallback_url'] ) ? (string) $rule['fallback_url'] : '';
+
+			if ( self::is_valid_http_url( $fallback_url ) ) {
+				return $fallback_url;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Sorts matching rules by their start time and stable identifier.
+	 *
+	 * @param array<string,mixed> $rule_a First rule.
+	 * @param array<string,mixed> $rule_b Second rule.
+	 * @return int
+	 */
+	private static function compare_rules( $rule_a, $rule_b ) {
+		$start_a = isset( $rule_a['start_at'] ) ? (string) $rule_a['start_at'] : '';
+		$start_b = isset( $rule_b['start_at'] ) ? (string) $rule_b['start_at'] : '';
+
+		if ( $start_a !== $start_b ) {
+			return strcmp( $start_b, $start_a );
+		}
+
+		$id_a = isset( $rule_a['id'] ) ? (string) $rule_a['id'] : '';
+		$id_b = isset( $rule_b['id'] ) ? (string) $rule_b['id'] : '';
+
+		return strcmp( $id_b, $id_a );
 	}
 
 	/**
@@ -174,7 +160,7 @@ final class Redirector {
 	 * @param string $url URL to validate.
 	 * @return bool
 	 */
-	public static function is_valid_http_url( $url ) {
+	private static function is_valid_http_url( $url ) {
 		if ( '' === $url ) {
 			return false;
 		}

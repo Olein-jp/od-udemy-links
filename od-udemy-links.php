@@ -2,7 +2,7 @@
 /**
  * Plugin Name: OD Udemy Links
  * Description: Udemy links management for WordPress.
- * Version: 0.1.0
+ * Version: 0.1.1
  * Requires at least: 5.9
  * Requires PHP: 7.4
  * Author: Koji Kuno
@@ -17,9 +17,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-require_once __DIR__ . '/includes/class-post-types.php';
+require_once __DIR__ . '/includes/class-settings.php';
 require_once __DIR__ . '/includes/class-redirector.php';
-require_once __DIR__ . '/includes/class-admin.php';
+require_once __DIR__ . '/includes/class-migration.php';
 require_once __DIR__ . '/includes/class-plugin.php';
 
 register_activation_hook( __FILE__, array( 'OleinDesign\\UdemyLinks\\Plugin', 'activate' ) );
