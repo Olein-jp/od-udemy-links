@@ -2,9 +2,9 @@
 Contributors: olein
 Tags: udemy, coupons, redirects, course links
 Requires at least: 5.9
-Tested up to: 6.9
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,9 @@ When no destination is currently active, the fallback URL from the matching path
 This plugin does not call Udemy APIs and does not send administrator data to an external service. Visitors are redirected to the URLs configured by an administrator. Those destination sites may apply their own privacy policies.
 
 == Changelog ==
+
+= 0.3.1 =
+* Confirmed compatibility with WordPress 7.1.
 
 = 0.3.0 =
 * Added full internationalization support for PHP and JavaScript interface text.
