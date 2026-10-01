@@ -413,7 +413,7 @@ final class Settings {
 				</div>
 				<div class="od-ul-field">
 					<label for="od-ul-coupon-end-<?php echo esc_attr( $field_key ); ?>"><?php esc_html_e( 'End date and time (Udemy)', 'od-udemy-links' ); ?></label>
-					<input class="code" id="od-ul-coupon-end-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[end_at]' ); ?>" type="text" value="<?php echo esc_attr( self::to_udemy_datetime( (string) $coupon['end_at'] ) ); ?>" placeholder="2026/09/09 19:03 PDT" pattern="[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2} (PDT|PST)" title="2026/09/09 19:03 PDT">
+					<input class="code" id="od-ul-coupon-end-<?php echo esc_attr( $field_key ); ?>" name="<?php echo esc_attr( $prefix . '[end_at]' ); ?>" type="text" value="<?php echo esc_attr( self::to_udemy_datetime( (string) $coupon['end_at'] ) ); ?>" placeholder="2026/09/09 19:03 PDT" pattern="[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{1,2}:[0-9]{2} (PDT|PST)" title="2026/09/09 19:03 PDT / 2026/11/01 3:41 PST">
 				</div>
 			</div>
 			<p class="description"><?php esc_html_e( 'You can paste the PDT/PST expiration string shown by Udemy directly into the end field. It is converted to the WordPress site timezone when saved. An empty field does not limit that side of the period.', 'od-udemy-links' ); ?></p>
@@ -781,7 +781,7 @@ final class Settings {
 
 		$value = trim( sanitize_text_field( $value ) );
 
-		if ( $allow_udemy_timezone && preg_match( '/^(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}) (PDT|PST)$/i', $value, $matches ) ) {
+		if ( $allow_udemy_timezone && preg_match( '/^(\d{4}\/\d{2}\/\d{2} \d{1,2}:\d{2}) (PDT|PST)$/i', $value, $matches ) ) {
 			$timezone = 'PDT' === strtoupper( $matches[2] ) ? new \DateTimeZone( '-07:00' ) : new \DateTimeZone( '-08:00' );
 			$date     = \DateTimeImmutable::createFromFormat( '!Y/m/d H:i', $matches[1], $timezone );
 			$errors   = \DateTimeImmutable::getLastErrors();
