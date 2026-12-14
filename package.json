@@ -1,6 +1,6 @@
 {
   "name": "od-udemy-links",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "Development tooling for the OD Udemy Links WordPress plugin.",
   "scripts": {
